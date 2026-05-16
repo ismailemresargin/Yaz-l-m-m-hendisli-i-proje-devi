@@ -7,12 +7,14 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 
 public class HouseController {
+    @FXML private ComboBox<String> searchHistoryComboBox;
+    private java.util.List<SearchRecord> historyList = new java.util.ArrayList<>();
     @FXML private TextField houseAreaField, houseFloorField;
     @FXML private ComboBox<String> houseBathroomsComboBox;
     @FXML private ComboBox<String> houseAgeComboBox;
     @FXML private ComboBox<String> houseRoomsComboBox;
     @FXML private ComboBox<String> konutTipiComboBox;
-    @FXML private CheckBox checkDenizManzarasi, checkOtopark, checkAsansor, checkDeprem;
+    @FXML private CheckBox checkEsyali, checkDenizManzarasi, checkOtopark, checkAsansor, checkDeprem;
     @FXML private RadioButton radioKrediVar, radioKrediYok, radioBalkonVar, radioBalkonYok;
     @FXML private Label houseResultLabel;
     @FXML private Label errorLabel;
@@ -69,14 +71,14 @@ public class HouseController {
         houseRoomsComboBox.getItems().addAll("Seçiniz", "1+0", "1+1", "2+0", "2+1", "3+1", "3+2", "4+1", "4+2", "5+1", "5+2", "6+1", "6+2");
         houseRoomsComboBox.getSelectionModel().select(0);
 
-        houseHeatingComboBox.getItems().addAll("Seçiniz", "Kombi (Doğalgaz)", "Merkezi", "Soba", "Klima", "Elektrikli Isıtıcı");
+        houseHeatingComboBox.getItems().addAll("Seçiniz", "Yok", "Kombi (Doğalgaz)", "Merkezi", "Soba", "Klima", "Elektrikli Isıtıcı");
         houseHeatingComboBox.getSelectionModel().select(0);
 
         // sehir hanesi
         cityComboBox.getItems().clear();
         cityComboBox.getItems().add("İl Seçiniz");
         cityComboBox.getItems().addAll(SehirVerileri.getIller());
-        cityComboBox.getSelectionModel().select(0); // İlk açılışta "İl Seçiniz" seçili gelsin
+        cityComboBox.getSelectionModel().select(0); // ilk acilista il seciniz secili gelsin
 
         // ilce hanesi
         districtComboBox.getItems().clear();
@@ -87,26 +89,79 @@ public class HouseController {
         // sehir secildiginde
         cityComboBox.setOnAction(event -> {
             String secilenSehir = cityComboBox.getValue();
-            // eger "İl Seçiniz" disinda gercek bir sehir secildiyse:
+            // eger il seciniz disinda gercek bir sehir secildiyse
             if (secilenSehir != null && !secilenSehir.equals("İl Seçiniz")) {
                 districtComboBox.getItems().clear();
 
-                // ilce yaziniz i tekrar ekle
+                // ilce yazisini tekrar ekle
                 districtComboBox.getItems().add("İlçe Seçiniz");
 
                 // yeni ile gore ilceleri yukle
                 districtComboBox.getItems().addAll(SehirVerileri.getIlceler(secilenSehir));
 
-                // yazının varsayılan olarak secili gelmesini sağla
+                // yazinin varsayilan olarak secili gelmesini sagla
                 districtComboBox.getSelectionModel().select(0);
 
                 districtComboBox.setDisable(false);
             } else {
-                // eger tekrar "İl Seçiniz"e dönülürse ilceyi kilitle
+                // eger tekrar il secinize donulurse ilceyi kilitle
                 districtComboBox.getItems().clear();
                 districtComboBox.getItems().add("İlçe Seçiniz");
                 districtComboBox.getSelectionModel().select(0);
                 districtComboBox.setDisable(true);
+            }
+        });
+
+        // gecmis kutusundan secim yapilinca
+        searchHistoryComboBox.setOnAction(event -> {
+            String secilenYazi = searchHistoryComboBox.getValue();
+
+            // eger bos uyari yazisina tiklanirsa veya secim temizlenirse hicbir sey yapma
+            if (secilenYazi == null || secilenYazi.equals("Henüz arama yapılmadı")) {
+                return;
+            }
+
+            int secilenIndex = searchHistoryComboBox.getSelectionModel().getSelectedIndex();
+            // secilen index gecerliyse ekrana yukle
+            if (secilenIndex >= 0 && secilenIndex < historyList.size()) {
+                gecmisiEkranaYukle(historyList.get(secilenIndex));
+            }
+        });
+
+        // ilk acilista bos satir yerine gosterilecek yazi
+        searchHistoryComboBox.getItems().add("Henüz arama yapılmadı");
+
+        // henuz arama yapilmadi secenegini tiklanamaz yapiyoruz
+        searchHistoryComboBox.setCellFactory(lv -> new ListCell<String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setDisable(false);
+                } else {
+                    setText(item);
+                    if (item.equals("Henüz arama yapılmadı")) {
+                        setDisable(true);
+                        setStyle("-fx-text-fill: #8c98a5; -fx-font-style: italic;");
+                    } else {
+                        setDisable(false);
+                        setStyle("");
+                    }
+                }
+            }
+        });
+
+        // ust metin secilen elemani gosterir bos ise varsayilan yazi kalir
+        searchHistoryComboBox.setButtonCell(new ListCell<String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText("Arama Geçmişi");
+                } else {
+                    setText(item); // secilen eleman ne ise o dondurulur
+                }
             }
         });
     }
@@ -120,7 +175,7 @@ public class HouseController {
         if (!houseFloorField.isDisable()) { // eger kat kutusu kilitli degilse
             houseFloorField.setStyle(""); // onun da kirmizi cizgisini temizle
         }
-        //kutulari varsaiylan rengine dondurur
+        // kutulari varsayilan rengine dondurur
         konutTipiComboBox.setStyle("");
         cityComboBox.setStyle("");
         districtComboBox.setStyle("");
@@ -134,80 +189,80 @@ public class HouseController {
         radioBalkonYok.setStyle("");
 
         try {
-            //eksik veri girilen kutu varsa gosterir
+            // eksik veri girilen kutu varsa gosterir
             boolean bosKutuVar = false; // eksik kutulari tespit etmek icin degisken
 
             if (konutTipiComboBox.getValue() == null || konutTipiComboBox.getValue().equals("Seçiniz")) {
-                konutTipiComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                konutTipiComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (cityComboBox.getValue() == null || cityComboBox.getValue().equals("İl Seçiniz")) {
-                cityComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                cityComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (districtComboBox.getValue() == null || districtComboBox.getValue().equals("İlçe Seçiniz")) {
-                districtComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                districtComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (houseHeatingComboBox.getValue() == null || houseHeatingComboBox.getValue().equals("Seçiniz")) {
-                houseHeatingComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                houseHeatingComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (houseRoomsComboBox.getValue() == null || houseRoomsComboBox.getValue().equals("Seçiniz")) {
-                houseRoomsComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                houseRoomsComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (houseBathroomsComboBox.getValue() == null || houseBathroomsComboBox.getValue().equals("Seçiniz")) {
-                houseBathroomsComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                houseBathroomsComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (houseAgeComboBox.getValue() == null || houseAgeComboBox.getValue().equals("Seçiniz")) {
-                houseAgeComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                houseAgeComboBox.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (houseAreaField.getText().trim().isEmpty()) {
-                houseAreaField.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                houseAreaField.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (!houseFloorField.isDisable() && houseFloorField.getText().trim().isEmpty()) {
-                houseFloorField.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;"); // bos ise kirmizi yap
-                bosKutuVar = true; // eksik isaretle
+                houseFloorField.setStyle("-fx-border-color: #d9a400; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                bosKutuVar = true;
             }
             if (!radioKrediVar.isSelected() && !radioKrediYok.isSelected()) {
-                radioKrediVar.setStyle("-fx-outer-border: #d9a400; -fx-inner-border: #d9a400;"); // sadece dis cemberi sari yapar
+                radioKrediVar.setStyle("-fx-outer-border: #d9a400; -fx-inner-border: #d9a400;");
                 radioKrediYok.setStyle("-fx-outer-border: #d9a400; -fx-inner-border: #d9a400;");
-                bosKutuVar = true; // eksik isaretle
+                bosKutuVar = true;
             }
             if (!radioBalkonVar.isSelected() && !radioBalkonYok.isSelected()) {
-                radioBalkonVar.setStyle("-fx-outer-border: #d9a400; -fx-inner-border: #d9a400;"); // bu da digeri ile ayni sekilde
+                radioBalkonVar.setStyle("-fx-outer-border: #d9a400; -fx-inner-border: #d9a400;");
                 radioBalkonYok.setStyle("-fx-outer-border: #d9a400; -fx-inner-border: #d9a400;");
-                bosKutuVar = true; // eksik isaretle
+                bosKutuVar = true;
             }
 
-            if (bosKutuVar) { // eksik kutu bulunduysa
-                throw new IllegalArgumentException("Eksik veri girişi yapıldı!"); // isleyisi durdur ve asagiya yolla
+            if (bosKutuVar) {
+                throw new IllegalArgumentException("Eksik veri girişi yapıldı!");
             }
 
-            boolean harfHatasiVar = false; // harf girilip girilmedigini takip eden degisken
+            boolean harfHatasiVar = false;
 
-            try { // metrekare kutusunda harf var mi diye test et
+            try {
                 Double.parseDouble(houseAreaField.getText().trim());
             } catch (NumberFormatException ex) {
-                houseAreaField.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-border-radius: 3px;"); // harf varsa kutuyu kirmizi yap
-                harfHatasiVar = true; // hatayi isaretle
+                houseAreaField.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                harfHatasiVar = true;
             }
 
-            if (!houseFloorField.isDisable()) { // kat kutusu aciksa
-                try { // kat kutusunda harf var mi diye test et
+            if (!houseFloorField.isDisable()) {
+                try {
                     Integer.parseInt(houseFloorField.getText().trim());
                 } catch (NumberFormatException ex) {
-                    houseFloorField.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-border-radius: 3px;"); // harf varsa kutuyu kirmizi yap
-                    harfHatasiVar = true; // hatayi isaretle
+                    houseFloorField.setStyle("-fx-border-color: red; -fx-border-width: 2px; -fx-border-radius: 3px;");
+                    harfHatasiVar = true;
                 }
             }
 
-            if (harfHatasiVar) { // kutulardan birinde hata bulunduysa
-                throw new NumberFormatException(); // islemi durdurup asagidaki kirmizi yaziya yolla
+            if (harfHatasiVar) {
+                throw new NumberFormatException();
             }
 
             // oda sayisi cevirici
@@ -218,17 +273,18 @@ public class HouseController {
                 hesaplananOdaSayisi = Integer.parseInt(parcalar[0]) + Integer.parseInt(parcalar[1]);
             }
 
-            // banyo sayisi cevirici ("yok" ise 0, "6 uzeri" ise 7 yap)
+            // banyo sayisi cevirici
             String banyoSecimi = houseBathroomsComboBox.getValue();
             int hesaplananBanyo = 0;
             if (banyoSecimi.equals("Yok")) hesaplananBanyo = 0;
             else if (banyoSecimi.equals("6 Üzeri")) hesaplananBanyo = 7;
             else hesaplananBanyo = Integer.parseInt(banyoSecimi);
 
-            // bina yasi cevirici (araliklari matematiksel ortalamalara donustur)
+            // bina yasi cevirici (starts with '0' bug fixi de dahil)
             String yasSecimi = houseAgeComboBox.getValue();
             int hesaplananYas = 0;
-            if (yasSecimi.contains("0")) hesaplananYas = 0;
+            if (yasSecimi.equals("0 (Yapım Aşamasında)")) hesaplananYas = -1; // projeden eve ozel kod
+            else if (yasSecimi.equals("0 (Oturuma Hazır)")) hesaplananYas = 0;
             else if (yasSecimi.equals("1-5 arası")) hesaplananYas = 3;
             else if (yasSecimi.equals("6-10 arası")) hesaplananYas = 8;
             else if (yasSecimi.equals("11-20 arası")) hesaplananYas = 15;
@@ -243,9 +299,10 @@ public class HouseController {
                     districtComboBox.getValue(),
                     Double.parseDouble(houseAreaField.getText().trim()),
                     hesaplananOdaSayisi,
-                    hesaplananBanyo, // cevirilen banyo sayisi
-                    hesaplananYas,   // cevirilen bina yasi
+                    hesaplananBanyo,
+                    hesaplananYas,
                     Integer.parseInt(houseFloorField.getText().trim()),
+                    checkEsyali.isSelected(),
                     checkAsansor.isSelected(),
                     checkOtopark.isSelected(),
                     checkDenizManzarasi.isSelected(),
@@ -258,9 +315,67 @@ public class HouseController {
             double sonuc = new HousePricingEngine().tahminiDegerHesapla(yeniEv);
             houseResultLabel.setText(String.format("Tahmini Değer: %,.2f ₺", sonuc));
 
+            // gecmise guvenli kaydetme ve mukerrer kontrolu
+
+            // basliga oda sayisini da ekliyoruz ki kullanici farki net gorsun
+            String anaBaslik = cityComboBox.getValue() + " / " + districtComboBox.getValue() + " - " + houseRoomsComboBox.getValue() + " (" + houseAreaField.getText().trim() + "m²)";
+
+            // eger ayni isimde baska bir kayit varsa (ornek: sadece isitma tipi degistiyse)
+            // javafx ayni stringleri secememe hatasina dusmesin diye sonuna numara ekliyoruz
+            String kayitBasligi = anaBaslik;
+            int sayac = 2;
+            while (searchHistoryComboBox.getItems().contains(kayitBasligi)) {
+                kayitBasligi = anaBaslik + " (" + sayac + ")";
+                sayac++;
+            }
+
+            SearchRecord yeniKayit = new SearchRecord(
+                    konutTipiComboBox.getValue(), cityComboBox.getValue(), districtComboBox.getValue(), houseAreaField.getText().trim(),
+                    houseRoomsComboBox.getValue(), houseBathroomsComboBox.getValue(), houseAgeComboBox.getValue(), houseFloorField.getText().trim(), houseHeatingComboBox.getValue(),
+                    checkEsyali.isSelected(), checkDenizManzarasi.isSelected(), checkOtopark.isSelected(), checkAsansor.isSelected(), checkDeprem.isSelected(),
+                    radioKrediVar.isSelected(), radioKrediYok.isSelected(), radioBalkonVar.isSelected(), radioBalkonYok.isSelected()
+            );
+
+            boolean mukerrerKayit = false;
+            // listenin tamamini kontrol ederek mukerrer kayitlari engelliyoruz
+            for (SearchRecord eskiKayit : historyList) {
+                if (eskiKayit.konutTipi.equals(yeniKayit.konutTipi) &&
+                        eskiKayit.sehir.equals(yeniKayit.sehir) &&
+                        eskiKayit.ilce.equals(yeniKayit.ilce) &&
+                        eskiKayit.alan.equals(yeniKayit.alan) &&
+                        eskiKayit.oda.equals(yeniKayit.oda) &&
+                        eskiKayit.banyo.equals(yeniKayit.banyo) &&
+                        eskiKayit.yas.equals(yeniKayit.yas) &&
+                        eskiKayit.kat.equals(yeniKayit.kat) &&
+                        eskiKayit.isitma.equals(yeniKayit.isitma) &&
+                        eskiKayit.esyali == yeniKayit.esyali &&
+                        eskiKayit.deniz == yeniKayit.deniz &&
+                        eskiKayit.otopark == yeniKayit.otopark &&
+                        eskiKayit.asansor == yeniKayit.asansor &&
+                        eskiKayit.deprem == yeniKayit.deprem &&
+                        eskiKayit.krediVar == yeniKayit.krediVar &&
+                        eskiKayit.balkonVar == yeniKayit.balkonVar) {
+
+                    mukerrerKayit = true;
+                    break;
+                }
+            }
+
+            // eger pes pese ayni ev aranmadiysa gecmise ekle
+            if (!mukerrerKayit) {
+                // eger ilk gercek arama yapiliyorsa varsayilan yaziyi sil
+                if (searchHistoryComboBox.getItems().contains("Henüz arama yapılmadı")) {
+                    searchHistoryComboBox.getItems().clear();
+                }
+                historyList.add(yeniKayit);
+                searchHistoryComboBox.getItems().add(kayitBasligi);
+                searchHistoryComboBox.getSelectionModel().clearSelection();
+            }
+            // -----------------------------------------------------
+
         } catch (NumberFormatException e) {
             houseResultLabel.setText("Tahmini Değer: -- ₺");
-            errorLabel.setText("Sayısal alanlara sadece sayı giriniz!"); // hatanin tam sebebini ekrana yazdir
+            errorLabel.setText("Sayısal alanlara sadece sayı giriniz!");
             errorLabel.setVisible(true);
         } catch (Exception e) {
             houseResultLabel.setText("Hata: Verileri eksiksiz girin!");
@@ -269,14 +384,13 @@ public class HouseController {
         }
     }
 
-    //formu sifirla butonu
-    @FXML
-    protected void onClearButtonClick() {
+    // form alanlarini temizle
+    private void formuTemizle() {
         // tum metin kutularini temizliyoruz
         konutTipiComboBox.getSelectionModel().select(0);
         houseAreaField.clear();
         houseRoomsComboBox.getSelectionModel().select(0);
-        houseFloorField.clear(); // kat alanı
+        houseFloorField.clear(); // kat alani
 
         houseBathroomsComboBox.getSelectionModel().select(0);
         houseAgeComboBox.getSelectionModel().select(0);
@@ -286,12 +400,13 @@ public class HouseController {
         checkOtopark.setSelected(false);
         checkAsansor.setSelected(false);
         checkDeprem.setSelected(false);
+        checkEsyali.setSelected(false);
 
-        //eklendi
+        // eklendi
         radioKrediVar.setSelected(false);
         radioKrediYok.setSelected(false);
         radioBalkonVar.setSelected(false);
-        radioBalkonYok.setSelected(false); //balkon ve radyo butonlarini bosaltir
+        radioBalkonYok.setSelected(false); // balkon ve radyo butonlarini bosaltir
 
         // sehir ve ilce secimini sifirla
         cityComboBox.getSelectionModel().select(0);
@@ -325,8 +440,64 @@ public class HouseController {
         radioBalkonVar.setStyle("");
         radioBalkonYok.setStyle("");
         houseResultLabel.setStyle("");
+    }
 
+    // formu sifirla butonu
+    @FXML
+    protected void onClearButtonClick() {
+        formuTemizle();
+        searchHistoryComboBox.getSelectionModel().clearSelection(); // gecmis kutusunu temizler ve basligi geri getirir
         // imleci en bastaki kutuya yonlendiriyoruz
         konutTipiComboBox.requestFocus();
+    }
+
+    // arama gecmisini gosterir ve haneleri doldurur
+    private class SearchRecord {
+        String konutTipi, sehir, ilce, alan, oda, banyo, yas, kat, isitma;
+        boolean esyali, deniz, otopark, asansor, deprem, krediVar, krediYok, balkonVar, balkonYok;
+
+        public SearchRecord(String konutTipi, String sehir, String ilce, String alan, String oda, String banyo, String yas, String kat, String isitma, boolean esyali, boolean deniz, boolean otopark, boolean asansor, boolean deprem, boolean krediVar, boolean krediYok, boolean balkonVar, boolean balkonYok) {
+            this.konutTipi = konutTipi; this.sehir = sehir; this.ilce = ilce; this.alan = alan;
+            this.oda = oda; this.banyo = banyo; this.yas = yas; this.kat = kat; this.isitma = isitma;
+            this.esyali = esyali; this.deniz = deniz; this.otopark = otopark; this.asansor = asansor;
+            this.deprem = deprem; this.krediVar = krediVar; this.krediYok = krediYok; this.balkonVar = balkonVar; this.balkonYok = balkonYok;
+        }
+    }
+
+    private void gecmisiEkranaYukle(SearchRecord record) {
+        // sadece form alanlarini temizle gecmis kutusuna dokunma
+        formuTemizle();
+
+        // combobox ve textleri doldur
+        konutTipiComboBox.setValue(record.konutTipi);
+        cityComboBox.setValue(record.sehir);
+
+        if (record.sehir != null && !record.sehir.equals("İl Seçiniz")) {
+            districtComboBox.getItems().clear();
+            districtComboBox.getItems().add("İlçe Seçiniz");
+            districtComboBox.getItems().addAll(SehirVerileri.getIlceler(record.sehir));
+            districtComboBox.setDisable(false);
+        }
+        districtComboBox.setValue(record.ilce);
+
+        houseAreaField.setText(record.alan);
+        houseRoomsComboBox.setValue(record.oda);
+        houseBathroomsComboBox.setValue(record.banyo);
+        houseAgeComboBox.setValue(record.yas);
+        houseFloorField.setText(record.kat);
+        houseHeatingComboBox.setValue(record.isitma);
+
+        // checkboxlari doldur
+        checkEsyali.setSelected(record.esyali);
+        checkDenizManzarasi.setSelected(record.deniz);
+        checkOtopark.setSelected(record.otopark);
+        checkAsansor.setSelected(record.asansor);
+        checkDeprem.setSelected(record.deprem);
+
+        // radiobuttonlari doldur
+        radioKrediVar.setSelected(record.krediVar);
+        radioKrediYok.setSelected(record.krediYok);
+        radioBalkonVar.setSelected(record.balkonVar);
+        radioBalkonYok.setSelected(record.balkonYok);
     }
 }

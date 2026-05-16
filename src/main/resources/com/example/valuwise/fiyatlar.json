@@ -1,12 +1,41 @@
 {
-  "İstanbul": { "Kadıköy": 85000, "Beşiktaş": 95000, "Esenyurt": 28000, "Şişli": 80000, "Üsküdar": 75000 },
-  "Ankara": { "Çankaya": 55000, "Keçiören": 32000, "Mamak": 25000, "Yenimahalle": 35000, "Etimesgut": 30000 },
-  "İzmir": { "Karşıyaka": 65000, "Konak": 50000, "Bornova": 48000, "Buca": 35000, "Çiğli": 40000 },
-  "Bursa": { "Nilüfer": 35000, "Osmangazi": 28000, "Yıldırım": 24000 },
-  "Antalya": { "Muratpaşa": 42000, "Konyaaltı": 55000, "Kepez": 26000, "Alanya": 45000, "Manavgat": 35000 },
-  "Trabzon": { "Ortahisar": 28000, "Yomra": 24000, "Akçaabat": 22000, "Araklı": 20000, "Sürmene": 19000 },
-  "Konya": { "Selçuklu": 26000, "Meram": 28000, "Karatay": 22000 },
-  "Adana": { "Çukurova": 29000, "Seyhan": 24000, "Sarıçam": 21000, "Yüreğir": 18000 },
-  "Eskişehir": { "Odunpazarı": 27000, "Tepebaşı": 29000, "Sivrihisar": 15000, "Çifteler": 14000 },
-  "Samsun": { "Atakum": 32000, "İlkadım": 25000, "Canik": 21000, "Bafra": 18000 }
+  "İstanbul": {
+    "Beşiktaş": 175000,
+    "Kadıköy": 170000,
+    "Şişli": 105000,
+    "Üsküdar": 98000,
+    "Esenyurt": 52000
+  },
+  "Ankara": {
+    "Çankaya": 145000,
+    "Yenimahalle": 85000,
+    "Etimesgut": 75000,
+    "Keçiören": 62000,
+    "Mamak": 55000
+  },
+  "İzmir": {
+    "Karşıyaka": 115000,
+    "Konak": 95000,
+    "Bornova": 90000,
+    "Buca": 65000,
+    "Çiğli": 75000
+  },
+  "Trabzon": {
+    "Ortahisar": 78000,
+    "Yomra": 65000,
+    "Akçaabat": 58000,
+    "Araklı": 48000,
+    "Sürmene": 46000
+  },
+  "Antalya": {
+    "Konyaaltı": 105000,
+    "Muratpaşa": 85000,
+    "Kepez": 62000,
+    "Alanya": 80000
+  },
+  "Samsun": { "Atakum": 68000, "İlkadım": 55000 },
+  "Eskişehir": { "Tepebaşı": 65000, "Odunpazarı": 60000 },
+  "Adana": { "Çukurova": 72000, "Seyhan": 58000 },
+  "Bursa": { "Nilüfer": 75000, "Osmangazi": 62000 },
+  "Konya": { "Meram": 65000, "Selçuklu": 60000 }
 }
