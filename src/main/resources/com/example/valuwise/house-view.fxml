@@ -96,6 +96,7 @@
             <HBox alignment="CENTER" spacing="15.0">
                 <children>
                     <Button fx:id="calculateButton1" defaultButton="true" onAction="#onCalculateButtonClick" prefHeight="45.0" prefWidth="250.0" style="-fx-background-color: #34495e; -fx-text-fill: white; -fx-background-radius: 8;" text="KONUT DEĞERİ HESAPLA"><font><Font name="System Bold" size="14.0" /></font></Button>
+                    <Button text="PDF KAYDET" onAction="#onPdfKaydetButtonClick" prefHeight="45.0" prefWidth="120.0" style="-fx-background-color: #d9534f; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand;"/>
                     <Button fx:id="clearButton1" onAction="#onClearButtonClick" prefHeight="45.0" prefWidth="120.0" style="-fx-background-color: #bdc3c7; -fx-text-fill: #2c3e50; -fx-background-radius: 8;" text="FORMU SIFIRLA" />
                 </children>
             </HBox>
