@@ -46,3 +46,9 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# Veritabanı bağlantı bilgileri - GitHub'a yükleme
+src/main/resources/com/example/valuwise/db.properties
+
+# Sunum dosyası
+sunum.html

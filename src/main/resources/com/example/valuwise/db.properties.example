@@ -1,0 +1,3 @@
+## Bu dosyayı kopyalayıp adını db.properties yapın
+## Kendi MongoDB Atlas connection string'inizi girin
+mongo.uri=mongodb+srv://KULLANICI:SIFRE@CLUSTER.mongodb.net/?appName=APP_ADI

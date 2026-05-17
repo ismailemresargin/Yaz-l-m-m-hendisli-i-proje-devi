@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<TabPane fx:id="marketplaceTabPane" tabClosingPolicy="UNAVAILABLE"
+         xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
+         fx:controller="com.example.valuwise.controller.MarketplaceController">
+
+    <!-- ═══════════════════════════ İLAN VER ═══════════════════════════ -->
+    <Tab text="İlan Ver">
+        <ScrollPane fitToWidth="true" style="-fx-background-color: #f8f9fa;">
+            <VBox spacing="10">
+                <padding><Insets top="20" right="30" bottom="20" left="30" /></padding>
+
+                <Label text="Yeni İlan Ver" textFill="#2c3e50">
+                    <font><Font name="System Bold" size="16.0" /></font>
+                </Label>
+
+                <!-- Başlık, Kategori, Fiyat, İletişim -->
+                <GridPane hgap="14" vgap="10">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="110" prefWidth="120" />
+                        <ColumnConstraints hgrow="ALWAYS" prefWidth="220" />
+                        <ColumnConstraints minWidth="110" prefWidth="120" />
+                        <ColumnConstraints hgrow="ALWAYS" prefWidth="220" />
+                    </columnConstraints>
+                    <rowConstraints>
+                        <RowConstraints />
+                        <RowConstraints />
+                    </rowConstraints>
+
+                    <Label text="İlan Başlığı:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                    <TextField fx:id="titleField" promptText="Örn: 2018 Fiat Egea Satılık"
+                               GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                    <Label text="Kategori:" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                    <ComboBox fx:id="categoryComboBox" maxWidth="Infinity"
+                              GridPane.columnIndex="3" GridPane.rowIndex="0" />
+
+                    <Label text="Satış Fiyatı (₺):" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                    <TextField fx:id="priceField" promptText="Örn: 850000"
+                               GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                    <Label text="İletişim:" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                    <TextField fx:id="contactField" promptText="Telefon veya e-posta"
+                               GridPane.columnIndex="3" GridPane.rowIndex="1" />
+                </GridPane>
+
+                <!-- Kategoriye göre dinamik değerleme alanları -->
+                <VBox fx:id="valuationPanelContainer" spacing="6" />
+
+                <!-- Tahmini değer + hesapla -->
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Tahmini Değer (₺):" style="-fx-font-weight: bold;" />
+                    <TextField fx:id="estimatedValueField"
+                               promptText="Alanları doldurup 'Hesapla' butonuna basın"
+                               HBox.hgrow="ALWAYS" />
+                    <Button text="🔢  Tahmini Değer Hesapla" onAction="#onHesaplaClick"
+                            prefHeight="34"
+                            style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-weight: bold;" />
+                </HBox>
+
+                <!-- Açıklama -->
+                <HBox spacing="10" alignment="TOP_LEFT">
+                    <Label text="Açıklama:" style="-fx-padding: 4 0 0 0;" />
+                    <TextArea fx:id="descriptionArea" promptText="Ürün hakkında detay..."
+                              prefHeight="70" wrapText="true" HBox.hgrow="ALWAYS" />
+                </HBox>
+
+                <!-- Fotoğraflar -->
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="Fotoğraflar:" style="-fx-font-weight: bold;" />
+                    <Button text="📷  Fotoğraf Ekle" onAction="#onFotoEkleClick"
+                            style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-background-radius: 6; -fx-cursor: hand;" />
+                    <Label fx:id="photoCountLabel" text="(Henüz fotoğraf eklenmedi)"
+                           style="-fx-text-fill: #7f8c8d;" />
+                </HBox>
+                <HBox fx:id="photoPreviewBox" spacing="8"
+                      style="-fx-background-color: #ecf0f1; -fx-padding: 8; -fx-background-radius: 6; -fx-min-height: 20;" />
+
+                <!-- Hata etiketi -->
+                <Label fx:id="ilanFormErrorLabel" textFill="red" visible="false" />
+
+                <!-- Butonlar -->
+                <HBox spacing="10">
+                    <Button text="İLAN VER" onAction="#onIlanVerClick"
+                            prefWidth="160" prefHeight="40"
+                            style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-font-size: 14; -fx-cursor: hand;" />
+                    <Button text="Formu Temizle" onAction="#onFormTemizleClick"
+                            prefHeight="40" prefWidth="130"
+                            style="-fx-background-color: #bdc3c7; -fx-text-fill: #2c3e50; -fx-background-radius: 8; -fx-cursor: hand;" />
+                </HBox>
+
+            </VBox>
+        </ScrollPane>
+    </Tab>
+
+    <!-- ═══════════════════════ MEVCUT İLANLAR ═══════════════════════ -->
+    <Tab text="Mevcut İlanlar">
+        <VBox>
+            <!-- Başlık + filtre satırı -->
+            <HBox spacing="15" alignment="CENTER_LEFT"
+                  style="-fx-background-color: #ecf0f1; -fx-padding: 10 25;">
+                <Label text="Mevcut İlanlar" textFill="#2c3e50">
+                    <font><Font name="System Bold" size="14.0" /></font>
+                </Label>
+                <Label fx:id="ilanSayisiLabel" text="(0 ilan)" style="-fx-text-fill: #7f8c8d;" />
+                <Label text="Filtrele:" style="-fx-text-fill: #555;" />
+                <ComboBox fx:id="filterComboBox" prefWidth="130" />
+            </HBox>
+
+            <!-- İlan kartları -->
+            <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                        style="-fx-background-color: #f4f6f8;">
+                <VBox.vgrow>ALWAYS</VBox.vgrow>
+                <VBox fx:id="ilanlarVBox" spacing="10" style="-fx-background-color: #f4f6f8;">
+                    <padding><Insets top="14" right="22" bottom="14" left="22" /></padding>
+                </VBox>
+            </ScrollPane>
+        </VBox>
+    </Tab>
+
+</TabPane>
