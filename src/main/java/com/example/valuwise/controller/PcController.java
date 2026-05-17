@@ -7,6 +7,16 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import java.util.ArrayList;
 import java.util.List;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import javafx.stage.FileChooser;
+import javafx.scene.control.Alert;
+import java.io.File;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class PcController {
 
@@ -382,5 +392,135 @@ public class PcController {
         pcBataryaSagligiSlider.setValue(record.batarya);
         pcKozmetikHasarCheck.setSelected(record.kozmetik);
         pcGarantiCheck.setSelected(record.garanti);
+    }
+
+    // ==========================================
+    // PDF KAYDETME ÖZELLİĞİ (PC İÇİN ÖZELLEŞTİRİLMİŞ)
+    // ==========================================
+    @FXML
+    protected void onPdfSaveButtonClick() {
+        // Hesaplama yapılmamışsa PDF oluşturmayı engelle
+        String fiyatMetni = pcResultLabel.getText();
+        if (fiyatMetni.contains("--") || fiyatMetni.contains("Hata") || fiyatMetni.contains("Hatası")) {
+            gosterUyari("PDF kaydetmeden önce hesaplama yapmalısınız!");
+            return;
+        }
+
+        FileChooser fc = new FileChooser();
+        fc.setTitle("PC Değerleme Raporunu Kaydet");
+
+        // Dosya ismini otomatik ayarla (Örn: ASUS_ROG_ValuWise.pdf)
+        String marka = pcMarkaCombo.getValue() != null && !pcMarkaCombo.getValue().contains("Seçiniz") ? pcMarkaCombo.getValue().replaceAll("\\s+","") : "PC";
+        String model = pcModelAilesiCombo.getValue() != null && !pcModelAilesiCombo.getValue().contains("Seçiniz") ? pcModelAilesiCombo.getValue().replaceAll("\\s+","") : "Model";
+        fc.setInitialFileName(marka + "_" + model + "_ValuWise.pdf");
+
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Dosyası", "*.pdf"));
+        File dosya = fc.showSaveDialog(null);
+        if (dosya == null) return;
+
+        try (PDDocument pdf = new PDDocument()) {
+            PDPage sayfa = new PDPage(PDRectangle.A4);
+            pdf.addPage(sayfa);
+
+            try (PDPageContentStream cs = new PDPageContentStream(pdf, sayfa)) {
+                float margin = 50;
+                float y = sayfa.getMediaBox().getHeight() - margin;
+                float satirYuksekligi = 20;
+
+                // --- 1. Başlık ve Tarih ---
+                cs.beginText();
+                // NOT: Çapraz platform desteği ve çökmeleri engellemek için evrensel Type1 (Helvetica) fontu kullanıldı
+                cs.setFont(PDType1Font.HELVETICA_BOLD, 18);
+                cs.newLineAtOffset(margin, y);
+                cs.showText("ValuWise - Bilgisayar Degerleme Raporu");
+                cs.endText();
+
+                y -= satirYuksekligi * 1.5f;
+
+                cs.beginText();
+                cs.setFont(PDType1Font.HELVETICA, 10);
+                cs.newLineAtOffset(margin, y);
+                cs.showText("Tarih: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                cs.endText();
+
+                y -= satirYuksekligi * 2.5f;
+
+                // --- 2. Temel Bilgiler ---
+                cs.beginText();
+                cs.setFont(PDType1Font.HELVETICA_BOLD, 14);
+                cs.newLineAtOffset(margin, y);
+                cs.showText("Donanim ve Sistem Ozellikleri:");
+                cs.endText();
+
+                y -= satirYuksekligi * 1.2f;
+
+                // Türkçe harfleri İngilizceye çeviren yardımcı bir fonksiyon çağırıyoruz
+                // PDFBox Helvetica fontu ğ,ş,ı,ö,ü,ç harflerinde hata verdiği için bu zorunlu.
+                String[] ozellikler = {
+                        "Cihaz Tipi : " + temizle(pcCihazTipiCombo.getValue()),
+                        "Marka/Model: " + temizle(pcMarkaCombo.getValue()) + " " + temizle(pcModelAilesiCombo.getValue()),
+                        "Islemci    : " + temizle(pcIslemciMarkasiCombo.getValue()) + " " + temizle(pcIslemciAilesiCombo.getValue()) + " (" + temizle(pcIslemciNesliCombo.getValue()) + ")",
+                        "Ekran Karti: " + temizle(pcEkranKartiCombo.getValue()),
+                        "RAM Bellek : " + temizle(pcRamKapasitesiCombo.getValue()) + " GB " + temizle(pcRamTipiCombo.getValue()),
+                        "Depolama   : " + temizle(pcDepolamaKapasitesiCombo.getValue()) + " GB " + temizle(pcDepolamaTipiCombo.getValue()),
+                        "Cihaz Yasi : " + temizle(pcCihazYasiCombo.getValue()) + " Yil",
+                        "Batarya    : %" + (int)pcBataryaSagligiSlider.getValue(),
+                        "Kozmetik   : " + (pcKozmetikHasarCheck.isSelected() ? "Hasarli" : "Temiz"),
+                        "Garanti    : " + (pcGarantiCheck.isSelected() ? "Devam Ediyor" : "Yok")
+                };
+
+                cs.beginText();
+                cs.setFont(PDType1Font.HELVETICA, 12);
+                cs.newLineAtOffset(margin + 10, y);
+                for (String ozellik : ozellikler) {
+                    cs.showText("- " + ozellik);
+                    cs.newLineAtOffset(0, -satirYuksekligi);
+                }
+                cs.endText();
+
+                y -= (satirYuksekligi * 11) + 20;
+
+                // --- 3. Fiyat Sonucu ---
+                cs.beginText();
+                cs.setFont(PDType1Font.HELVETICA_BOLD, 16);
+                cs.newLineAtOffset(margin, y);
+                // "Tahmini Değer: 45.000 ₺" yazısını pdf'ye uygun "Tahmini Deger: 45.000 TL" yapıyoruz
+                String temizFiyat = fiyatMetni.replace("Değer", "Deger").replace("₺", "TL").replace(" ", " ");
+                cs.showText(temizFiyat);
+                cs.endText();
+            }
+
+            pdf.save(dosya);
+            gosterBilgi("PDF başarıyla kaydedildi:\n" + dosya.getAbsolutePath());
+        } catch (Exception e) {
+            gosterUyari("PDF oluşturulurken bir hata oluştu:\n" + e.getMessage());
+        }
+    }
+
+    // PDFBox standart fontlarında Türkçe karakter (ğ,ş,ı vb.) hatası almamak için temizleyici
+    private String temizle(String metin) {
+        if (metin == null) return "Bilinmiyor";
+        return metin.replace("ı", "i").replace("İ", "I")
+                .replace("ş", "s").replace("Ş", "S")
+                .replace("ğ", "g").replace("Ğ", "G")
+                .replace("ü", "u").replace("Ü", "U")
+                .replace("ö", "o").replace("Ö", "O")
+                .replace("ç", "c").replace("Ç", "C");
+    }
+
+    private void gosterUyari(String mesaj) {
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Uyarı");
+        alert.setHeaderText(null);
+        alert.setContentText(mesaj);
+        alert.showAndWait();
+    }
+
+    private void gosterBilgi(String mesaj) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Başarılı");
+        alert.setHeaderText(null);
+        alert.setContentText(mesaj);
+        alert.showAndWait();
     }
 }

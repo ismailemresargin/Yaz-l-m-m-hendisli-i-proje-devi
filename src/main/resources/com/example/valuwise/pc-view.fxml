@@ -101,6 +101,12 @@
                     prefHeight="44.0" prefWidth="250.0" styleClass="btn-primary" text="PC DEĞERİ HESAPLA">
                 <font><Font name="System Bold" size="14.0" /></font>
             </Button>
+
+            <Button onAction="#onPdfSaveButtonClick"
+                    prefHeight="44.0" prefWidth="130.0"
+                    style="-fx-background-color: #d9534f; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand;"
+                    text="PDF KAYDET" />
+
             <Button fx:id="clearButton" onAction="#onClearButtonClick"
                     prefHeight="44.0" prefWidth="130.0" styleClass="btn-secondary" text="FORMU SIFIRLA" />
         </HBox>
