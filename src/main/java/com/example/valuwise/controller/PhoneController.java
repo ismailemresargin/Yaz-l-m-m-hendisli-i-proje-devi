@@ -23,7 +23,7 @@ import org.controlsfx.control.CheckComboBox;
 public class PhoneController {
 
     /** Model → ekran boyutu (inç) */
-    private static final Map<String, Double> EKRAN_DB = new LinkedHashMap<>();
+    public static final Map<String, Double> EKRAN_DB = new LinkedHashMap<>();
     static {
         EKRAN_DB.put("iPhone 11", 6.1); EKRAN_DB.put("iPhone 11 Pro", 5.8);
         EKRAN_DB.put("iPhone 12", 6.1); EKRAN_DB.put("iPhone 12 Pro", 6.1); EKRAN_DB.put("iPhone 12 Pro Max", 6.7);
@@ -54,7 +54,7 @@ public class PhoneController {
     }
 
     /** Model → [arkaKameraMP, onKameraMP] */
-    private static final Map<String, int[]> KAMERA_DB = new LinkedHashMap<>();
+    public static final Map<String, int[]> KAMERA_DB = new LinkedHashMap<>();
     static {
         KAMERA_DB.put("iPhone 11", new int[]{12, 12}); KAMERA_DB.put("iPhone 11 Pro", new int[]{12, 12});
         KAMERA_DB.put("iPhone 12", new int[]{12, 12}); KAMERA_DB.put("iPhone 12 Pro", new int[]{12, 12}); KAMERA_DB.put("iPhone 12 Pro Max", new int[]{12, 12});
@@ -85,7 +85,7 @@ public class PhoneController {
     }
 
     /** Sahibinden.com Mayıs 2025 — 128GB, temiz, IMEI kayıtlı, ~12 aylık referans */
-    private static final Map<String, Map<String, Double>> TELEFON_DB = new LinkedHashMap<>();
+    public static final Map<String, Map<String, Double>> TELEFON_DB = new LinkedHashMap<>();
     static {
         Map<String, Double> apple = new LinkedHashMap<>();
         apple.put("iPhone 11", 9000.0); apple.put("iPhone 11 Pro", 12000.0);

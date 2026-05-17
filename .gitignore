@@ -46,3 +46,7 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+
+# Sunum dosyası
+sunum.html
