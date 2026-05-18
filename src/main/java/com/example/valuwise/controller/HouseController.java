@@ -5,18 +5,10 @@ import com.example.valuwise.util.SehirVerileri;
 import com.example.valuwise.service.pricing.HousePricingEngine;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import javafx.stage.FileChooser;
-import java.io.File;
 
 public class HouseController {
     @FXML private ComboBox<String> searchHistoryComboBox;
     private java.util.List<SearchRecord> historyList = new java.util.ArrayList<>();
-    private java.util.List<String> pdfEvKayitlariListesi = new java.util.ArrayList<>();
-    private int hesaplananEvSayaci = 0;
     @FXML private TextField houseAreaField, houseFloorField;
     @FXML private ComboBox<String> houseBathroomsComboBox;
     @FXML private ComboBox<String> houseAgeComboBox;
@@ -378,9 +370,6 @@ public class HouseController {
                 historyList.add(yeniKayit);
                 searchHistoryComboBox.getItems().add(kayitBasligi);
                 searchHistoryComboBox.getSelectionModel().clearSelection();
-
-                // arama gecmisine girme sartini saglayan evi pdf sepetine de ekliyoruz
-                mevcutEviPdfSepetineEkle();
             }
             // -----------------------------------------------------
 
@@ -392,166 +381,6 @@ public class HouseController {
             houseResultLabel.setText("Hata: Verileri eksiksiz girin!");
             houseResultLabel.setStyle("-fx-text-fill: #d9a400;");
             errorLabel.setVisible(false);
-        }
-
-    }
-
-    //baska bir konut eklsersek onu da pdf e kaydeder
-    private void mevcutEviPdfSepetineEkle() {
-        hesaplananEvSayaci++;
-        StringBuilder evBloku = new StringBuilder();
-        evBloku.append("KONUT #").append(hesaplananEvSayaci).append("\n");
-        evBloku.append("--------------------------------------------------\n");
-        evBloku.append("Konut Tipi: ").append(konutTipiComboBox.getValue()).append("\n");
-
-        String sehir = cityComboBox.getValue() != null ? cityComboBox.getValue() : "-";
-        String ilce = districtComboBox.getValue() != null ? districtComboBox.getValue() : "-";
-        evBloku.append("Sehir / Ilce: ").append(sehir).append(" / ").append(ilce).append("\n");
-
-        evBloku.append("Net Metrekare: ").append(houseAreaField.getText()).append(" m2\n");
-        evBloku.append("Oda Sayisi: ").append(houseRoomsComboBox.getValue()).append("\n");
-        evBloku.append("Banyo Sayisi: ").append(houseBathroomsComboBox.getValue()).append("\n");
-        evBloku.append("Bina Yasi: ").append(houseAgeComboBox.getValue()).append("\n");
-        evBloku.append("Bulundugu Kat: ").append(houseFloorField.getText()).append("\n");
-        evBloku.append("Isitma Tipi: ").append(houseHeatingComboBox.getValue()).append("\n");
-
-        String kredi = radioKrediVar.isSelected() ? "Uygun" : "Uygun Degil";
-        evBloku.append("Krediye Uygunluk: ").append(kredi).append("\n");
-
-        String balkon = radioBalkonVar.isSelected() ? "Var" : "Yok";
-        evBloku.append("Balkon / Teras: ").append(balkon).append("\n\n");
-
-        evBloku.append("Ekstra Ozellikler:\n");
-        if (checkEsyali.isSelected()) evBloku.append("- Esyali\n");
-        if (checkDenizManzarasi.isSelected()) evBloku.append("- Deniz Manzarasi\n");
-        if (checkOtopark.isSelected()) evBloku.append("- Otopark\n");
-        if (checkAsansor.isSelected()) evBloku.append("- Asansor\n");
-        if (checkDeprem.isSelected()) evBloku.append("- Depreme Dayanikli\n");
-
-        evBloku.append("--------------------------------------------------\n");
-        String temizSonuc = houseResultLabel.getText().replace("₺", "TL");
-        evBloku.append("HESAPLANAN DEGER: ").append(temizSonuc).append("\n");
-        evBloku.append(" \n");
-        evBloku.append(" \n");
-        evBloku.append(" \n");
-        evBloku.append(" \n");
-
-        // metni temizleyip listeye ekliyoruz
-        pdfEvKayitlariListesi.add(turkceTemizle(evBloku.toString()));
-    }
-
-    // turkce karakterleri pdf fontuna uygun hale getiren yardimci motor
-    private String turkceTemizle(String text) {
-        if (text == null) return "";
-        return text.replace("ı", "i").replace("ğ", "g").replace("ü", "u").replace("ş", "s").replace("ö", "o").replace("ç", "c")
-                .replace("İ", "I").replace("Ğ", "G").replace("Ü", "U").replace("Ş", "S").replace("Ö", "O").replace("Ç", "C");
-    }
-
-    // pdf kaydet butonu metodu (pdfbox kutuphanesi ile)
-    @FXML
-    protected void onPdfKaydetButtonClick() {
-        if (pdfEvKayitlariListesi.isEmpty()) {
-            errorLabel.setText("Hata: PDF olusturmak icin once en az 1 konut hesaplamalisiniz!");
-            errorLabel.setStyle("-fx-text-fill: red;");
-            errorLabel.setVisible(true);
-            return;
-        }
-
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("PDF Olarak Kaydet");
-        fileChooser.setInitialDirectory(new File(System.getProperty("user.home")));
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Dosyalari", "*.pdf"));
-
-        String zamanDamgasi = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        fileChooser.setInitialFileName("Konut_Degerleme_Raporu_" + zamanDamgasi + ".pdf");
-
-        File file = fileChooser.showSaveDialog(konutTipiComboBox.getScene().getWindow());
-
-        if (file != null) {
-            try (PDDocument document = new PDDocument()) {
-                PDPage page = new PDPage();
-                document.addPage(page);
-
-                PDPageContentStream contentStream = new PDPageContentStream(document, page);
-
-                // --- SAYFA KOORDINAT SISTEMI ---
-                float margin = 50;       // soldan ve asagidan bosluk
-                float yStart = 740;      // sayfanin en ustu
-                float yPosition = yStart; // su anki yazim noktasi
-                float leading = 18f;     // satir araligi
-
-                contentStream.beginText();
-                contentStream.setFont(PDType1Font.HELVETICA_BOLD, 14);
-                contentStream.setLeading(leading);
-                contentStream.newLineAtOffset(margin, yPosition);
-
-                contentStream.showText(turkceTemizle("VALUWISE - TOPLU KONUT DEGERLEME RAPORU"));
-                contentStream.newLine();
-                yPosition -= leading;
-
-                contentStream.setFont(PDType1Font.HELVETICA, 10);
-                contentStream.showText("Rapor Tarihi: " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss")));
-                contentStream.newLine();
-                yPosition -= leading;
-
-                contentStream.newLine();
-                contentStream.newLine();
-                yPosition -= (leading * 2);
-
-                for (String evRaporu : pdfEvKayitlariListesi) {
-                    String[] satirlar = evRaporu.split("\n");
-                    for (String satir : satirlar) {
-
-                        // YENI SAYFA MOTORU: Sayfa sonuna geldik mi? (Y koordinati 50'nin altina dustu mu?)
-                        if (yPosition <= margin) {
-                            // mevcut sayfayi kapat
-                            contentStream.endText();
-                            contentStream.close();
-
-                            // yepyeni bir sayfa olustur
-                            page = new PDPage();
-                            document.addPage(page);
-
-                            // kalemi yeni sayfaya tasi
-                            contentStream = new PDPageContentStream(document, page);
-                            contentStream.beginText();
-                            contentStream.setFont(PDType1Font.HELVETICA, 10);
-                            contentStream.setLeading(leading);
-
-                            // koordinati tekrar sayfanin en ustune (740) resetle
-                            yPosition = yStart;
-                            contentStream.newLineAtOffset(margin, yPosition);
-                        }
-
-                        // GORSELLIK: Bazi kritik satirlari kalin (Bold) yaz
-                        if (satir.startsWith("KONUT #") || satir.startsWith("HESAPLANAN") || satir.contains("==") || satir.contains("--")) {
-                            contentStream.setFont(PDType1Font.HELVETICA_BOLD, 10);
-                        } else {
-                            contentStream.setFont(PDType1Font.HELVETICA, 10);
-                        }
-
-                        contentStream.showText(satir);
-                        contentStream.newLine();
-                        // her yazilan satirda sanal cetveli asagi indiriyoruz
-                        yPosition -= leading;
-                    }
-                }
-
-                contentStream.endText();
-                contentStream.close(); // en son bitiste stream'i kapatmak zorundayiz
-
-                document.save(file);
-
-                errorLabel.setText("Toplu PDF (" + pdfEvKayitlariListesi.size() + " Konut) basariyla kaydedildi!");
-                errorLabel.setStyle("-fx-text-fill: green;");
-                errorLabel.setVisible(true);
-
-            } catch (Exception e) {
-                errorLabel.setText("Hata: PDF olusturulamadi!");
-                errorLabel.setStyle("-fx-text-fill: red;");
-                errorLabel.setVisible(true);
-                e.printStackTrace();
-            }
         }
     }
 

@@ -8,16 +8,13 @@
             xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.example.valuwise.controller.CarController">
     <VBox spacing="20.0">
-        <padding><Insets bottom="28.0" left="28.0" right="28.0" top="24.0" /></padding>
+        <padding><Insets bottom="24.0" left="30.0" right="30.0" top="22.0" /></padding>
+        <children>
 
-        <HBox alignment="CENTER_LEFT" spacing="12.0">
-            <Label text="Araç Değeri Hesaplama İçin Veri Girişi" styleClass="section-title" HBox.hgrow="ALWAYS" />
-            <Region HBox.hgrow="ALWAYS" />
-            <Label text="🕒" style="-fx-font-size: 18px; -fx-text-fill: #94a3b8;" />
-            <ComboBox fx:id="arabaGecmisComboBox" promptText="Arama Geçmişi" prefWidth="220.0" />
-        </HBox>
+            <Label text="Araç Değeri Hesaplama İçin Veri Girişi" textFill="#2c3e50">
+                <font><Font name="System Bold" size="18.0" /></font>
+            </Label>
 
-        <VBox styleClass="form-card" spacing="0">
             <GridPane hgap="15.0" vgap="14.0">
                 <columnConstraints>
                     <ColumnConstraints minWidth="130" prefWidth="140" />
@@ -26,6 +23,7 @@
                     <ColumnConstraints hgrow="ALWAYS" prefWidth="230" />
                 </columnConstraints>
 
+                <!-- Satır 0: Marka | Model -->
                 <Label text="Marka:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
                 <ComboBox fx:id="carBrandCombo" maxWidth="Infinity" promptText="Marka Seçiniz"
                           GridPane.columnIndex="1" GridPane.rowIndex="0" />
@@ -33,6 +31,7 @@
                 <ComboBox fx:id="carModelCombo" maxWidth="Infinity" promptText="Önce marka seçin"
                           GridPane.columnIndex="3" GridPane.rowIndex="0" />
 
+                <!-- Satır 1: Model Yılı | Kasa Tipi -->
                 <Label text="Model Yılı:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
                 <ComboBox fx:id="carYearCombo" maxWidth="Infinity"
                           GridPane.columnIndex="1" GridPane.rowIndex="1" />
@@ -40,6 +39,7 @@
                 <ComboBox fx:id="carKasaCombo" maxWidth="Infinity"
                           GridPane.columnIndex="3" GridPane.rowIndex="1" />
 
+                <!-- Satır 2: Kilometre | Yakıt Tipi -->
                 <Label text="Kilometre:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
                 <ComboBox fx:id="carKmCombo" maxWidth="Infinity"
                           GridPane.columnIndex="1" GridPane.rowIndex="2" />
@@ -47,6 +47,7 @@
                 <ComboBox fx:id="carYakitCombo" maxWidth="Infinity"
                           GridPane.columnIndex="3" GridPane.rowIndex="2" />
 
+                <!-- Satır 3: Vites | Motor Hacmi -->
                 <Label text="Vites Tipi:" GridPane.columnIndex="0" GridPane.rowIndex="3" />
                 <ComboBox fx:id="carVitesCombo" maxWidth="Infinity"
                           GridPane.columnIndex="1" GridPane.rowIndex="3" />
@@ -54,6 +55,7 @@
                 <ComboBox fx:id="carMotorCombo" maxWidth="Infinity"
                           GridPane.columnIndex="3" GridPane.rowIndex="3" />
 
+                <!-- Satır 4: Çekiş | Renk -->
                 <Label text="Çekiş:" GridPane.columnIndex="0" GridPane.rowIndex="4" />
                 <ComboBox fx:id="carCekisCombo" maxWidth="Infinity"
                           GridPane.columnIndex="1" GridPane.rowIndex="4" />
@@ -61,6 +63,7 @@
                 <ComboBox fx:id="carRenkCombo" maxWidth="Infinity"
                           GridPane.columnIndex="3" GridPane.rowIndex="4" />
 
+                <!-- Satır 5: Tramer | Değişen Parça -->
                 <Label text="Tramer Kaydı:" GridPane.columnIndex="0" GridPane.rowIndex="5" />
                 <ComboBox fx:id="carTramerCombo" maxWidth="Infinity"
                           GridPane.columnIndex="1" GridPane.rowIndex="5" />
@@ -69,26 +72,29 @@
                           GridPane.columnIndex="3" GridPane.rowIndex="5" />
 
                 <rowConstraints>
-                    <RowConstraints minHeight="38" /><RowConstraints minHeight="38" />
-                    <RowConstraints minHeight="38" /><RowConstraints minHeight="38" />
-                    <RowConstraints minHeight="38" /><RowConstraints minHeight="38" />
+                    <RowConstraints /><RowConstraints /><RowConstraints />
+                    <RowConstraints /><RowConstraints /><RowConstraints />
                 </rowConstraints>
             </GridPane>
-        </VBox>
 
-        <HBox alignment="CENTER" spacing="14.0">
-            <Button onAction="#onCalculateButtonClick" prefHeight="44.0" prefWidth="260.0"
-                    styleClass="btn-primary" text="ARABA DEĞERİ HESAPLA">
-                <font><Font name="System Bold" size="14.0" /></font>
-            </Button>
-            <Button onAction="#onClearButtonClick" prefHeight="44.0" prefWidth="130.0"
-                    styleClass="btn-secondary" text="FORMU SIFIRLA" />
-        </HBox>
+            <Separator />
 
-        <Label fx:id="carResultLabel" styleClass="result-label" maxWidth="Infinity"
-               text="Tahmini Değer: -- ₺" textFill="#1d4ed8">
-            <font><Font name="System Bold" size="20.0" /></font>
-        </Label>
+            <HBox alignment="CENTER" spacing="15.0">
+                <Button onAction="#onCalculateButtonClick" prefHeight="45.0" prefWidth="260.0"
+                        style="-fx-background-color: #34495e; -fx-text-fill: white; -fx-background-radius: 8; -fx-cursor: hand;"
+                        text="ARABA DEĞERİ HESAPLA">
+                    <font><Font name="System Bold" size="14.0" /></font>
+                </Button>
+                <Button onAction="#onClearButtonClick" prefHeight="45.0" prefWidth="130.0"
+                        style="-fx-background-color: #bdc3c7; -fx-text-fill: #2c3e50; -fx-background-radius: 8; -fx-cursor: hand;"
+                        text="FORMU SIFIRLA" />
+            </HBox>
 
+            <Label fx:id="carResultLabel" alignment="CENTER" maxWidth="Infinity"
+                   text="Tahmini Değer: -- ₺" textFill="#27ae60">
+                <font><Font name="System Bold" size="20.0" /></font>
+            </Label>
+
+        </children>
     </VBox>
 </ScrollPane>

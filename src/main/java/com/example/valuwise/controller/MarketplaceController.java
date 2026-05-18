@@ -12,7 +12,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import org.controlsfx.control.CheckComboBox;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -78,16 +77,14 @@ public class MarketplaceController {
     private Label phonePilLabel;
     private TextField phoneYasField;
     private CheckBox phoneGarantiCheck, phoneKutuCheck, phoneImeiCheck,
-                     phone5gCheck, phoneHizliSarjCheck;
-    private CheckComboBox<String> phoneHasarComboBox;
-    private Label phoneArkaKameraLabel, phoneOnKameraLabel, phoneEkranLabel;
+                     phone5gCheck, phoneHizliSarjCheck, phoneKozmetikCheck, phoneTamirCheck;
 
     // -------------------------------------------------------------------------
 
     @FXML
     public void initialize() {
         categoryComboBox.getItems().addAll("Araba", "Konut", "Bilgisayar", "Telefon");
-        categoryComboBox.getSelectionModel().select("Telefon");
+        categoryComboBox.getSelectionModel().select(0);
         categoryComboBox.setOnAction(e -> onKategoriDegisti());
 
         filterComboBox.getItems().addAll("Tümü", "Araba", "Konut", "Bilgisayar", "Telefon");
@@ -103,21 +100,14 @@ public class MarketplaceController {
         valuationPanelContainer.getChildren().clear();
         String kat = categoryComboBox.getValue();
         if (kat == null) return;
-        try {
-            Node panel = switch (kat) {
-                case "Araba"      -> buildArabaPanel();
-                case "Konut"      -> buildKonutPanel();
-                case "Bilgisayar" -> buildBilgisayarPanel();
-                case "Telefon"    -> buildTelefonPanel();
-                default           -> null;
-            };
-            if (panel != null) valuationPanelContainer.getChildren().add(panel);
-        } catch (Exception ex) {
-            Label errLabel = new Label("Panel yüklenemedi: " + ex.getMessage());
-            errLabel.setStyle("-fx-text-fill: red;");
-            valuationPanelContainer.getChildren().add(errLabel);
-            ex.printStackTrace();
-        }
+        Node panel = switch (kat) {
+            case "Araba"      -> buildArabaPanel();
+            case "Konut"      -> buildKonutPanel();
+            case "Bilgisayar" -> buildBilgisayarPanel();
+            case "Telefon"    -> buildTelefonPanel();
+            default           -> null;
+        };
+        if (panel != null) valuationPanelContainer.getChildren().add(panel);
     }
 
     // -------------------------------------------------------------------------
@@ -166,37 +156,7 @@ public class MarketplaceController {
         addRow(g, r++, "Çekiş:",          carCekisCombo, "Renk:",           carRenkCombo);
         addRow(g, r,   "Tramer Kaydı:",   carTramerCombo,"Boyalı / Değişen:",carHasarCombo);
 
-        // Otomatik hesaplama — tüm alanlar oluşturulduktan sonra
-        carModelCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carYearCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carKasaCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carKmCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carYakitCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carVitesCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carMotorCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carCekisCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carRenkCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carTramerCombo.setOnAction(e -> otomatikHesaplaAraba());
-        carHasarCombo.setOnAction(e -> otomatikHesaplaAraba());
-
         return panelBox("Araç Bilgileri", g);
-    }
-
-    private void otomatikHesaplaAraba() {
-        if (!"Araba".equals(categoryComboBox.getValue())) return;
-        try {
-            if (carBrandCombo.getValue() == null || carBrandCombo.getValue().equals("Marka Seçiniz")) return;
-            if (carModelCombo.getValue() == null || carModelCombo.getValue().equals("Model Seçiniz")) return;
-            if (carYearCombo.getValue() == null || carYearCombo.getValue().equals("Yıl Seçiniz")) return;
-            if (carKmCombo.getValue() == null || carKmCombo.getValue().equals("Kilometre Seçiniz")) return;
-            if (carYakitCombo.getValue() == null) return;
-            if (carVitesCombo.getValue() == null) return;
-            double sonuc = hesaplaAraba();
-            if (sonuc > 0) {
-                estimatedValueField.setText(String.format("%.0f", sonuc));
-                estimatedValueField.setStyle("-fx-border-color: #27ae60; -fx-border-width: 2px;");
-            }
-        } catch (Exception ignored) {}
     }
 
     private Node buildKonutPanel() {
@@ -385,13 +345,6 @@ public class MarketplaceController {
         phoneModelCombo.getSelectionModel().select(0);
         phoneModelCombo.setDisable(true);
 
-        phoneArkaKameraLabel = new Label("—");
-        phoneArkaKameraLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #3b82f6;");
-        phoneOnKameraLabel = new Label("—");
-        phoneOnKameraLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #3b82f6;");
-        phoneEkranLabel = new Label("—");
-        phoneEkranLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #3b82f6;");
-
         phoneMarkaCombo.setOnAction(e -> {
             String marka = phoneMarkaCombo.getValue();
             phoneModelCombo.getItems().clear();
@@ -403,30 +356,8 @@ public class MarketplaceController {
                 phoneModelCombo.setDisable(true);
             }
             phoneModelCombo.getSelectionModel().select(0);
-            phoneArkaKameraLabel.setText("—");
-            phoneOnKameraLabel.setText("—");
-            phoneEkranLabel.setText("—");
-            estimatedValueField.clear();
         });
 
-        phoneModelCombo.setOnAction(e -> {
-            String model = phoneModelCombo.getValue();
-            if (model != null && !model.equals("Model Seçiniz")) {
-                if (PhoneController.KAMERA_DB.containsKey(model)) {
-                    int[] k = PhoneController.KAMERA_DB.get(model);
-                    phoneArkaKameraLabel.setText(k[0] + " MP");
-                    phoneOnKameraLabel.setText(k[1] + " MP");
-                }
-                phoneEkranLabel.setText(PhoneController.EKRAN_DB.getOrDefault(model, 6.1) + " inç");
-            } else {
-                phoneArkaKameraLabel.setText("—");
-                phoneOnKameraLabel.setText("—");
-                phoneEkranLabel.setText("—");
-            }
-            otomatikHesapla();
-        });
-
-        // Otomatik hesaplama — herhangi bir alan değişince
         phoneStorageCombo = new ComboBox<>();
         phoneStorageCombo.setMaxWidth(Double.MAX_VALUE);
         phoneStorageCombo.getItems().addAll(64, 128, 256, 512, 1024);
@@ -452,45 +383,24 @@ public class MarketplaceController {
         phoneImeiCheck.setSelected(true);
         phone5gCheck       = cb("5G");
         phoneHizliSarjCheck= cb("Hızlı Şarj");
-        phoneHasarComboBox = new CheckComboBox<>();
-        phoneHasarComboBox.getItems().addAll(
-            "Kozmetik Hasar (Çizik/Çatlak)", "Ön Cam Kırık", "Arka Cam Kırık",
-            "Ekran Değişimi Gördü", "Batarya Değişimi Gördü", "Kamera Değişimi Gördü",
-            "Anakart Tamiri Gördü", "Su Hasarı Var"
-        );
-        phoneHasarComboBox.setMaxWidth(Double.MAX_VALUE);
+        phoneKozmetikCheck = cb("Kozmetik Hasar");
+        phoneTamirCheck    = cb("Tamir Gördü");
 
         GridPane g = panel4ColGrid();
         int r = 0;
-        addRow(g, r++, "Marka:",           phoneMarkaCombo,     "Model:",           phoneModelCombo);
-        addRow(g, r++, "Depolama (GB):",   phoneStorageCombo,   "Cihaz Yaşı (ay):", phoneYasField);
-        addRow(g, r++, "Arka Kamera (MP):", phoneArkaKameraLabel,"Ön Kamera (MP):",  phoneOnKameraLabel);
-        addRow(g, r++, "Ekran Boyutu:",    phoneEkranLabel,     "Garanti Kalan:",   phoneGarantiAyCombo);
+        addRow(g, r++, "Marka:",          phoneMarkaCombo,  "Model:",          phoneModelCombo);
+        addRow(g, r++, "Depolama (GB):",  phoneStorageCombo,"Cihaz Yaşı (ay):",phoneYasField);
+        addRow(g, r,   "Garanti Kalan:",  phoneGarantiAyCombo, "",             new Label(""));
 
         HBox pilRow = new HBox(10, new Label("Pil Sağlığı:"), phonePilSlider, phonePilLabel);
         pilRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(phonePilSlider, Priority.ALWAYS);
 
         HBox checkRow1 = new HBox(12, phoneGarantiCheck, phoneKutuCheck, phoneImeiCheck, phone5gCheck, phoneHizliSarjCheck);
-        HBox hasarRow = new HBox(10, new Label("Hasar/Tamir:"), phoneHasarComboBox);
-        hasarRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        javafx.scene.layout.HBox.setHgrow(phoneHasarComboBox, javafx.scene.layout.Priority.ALWAYS);
+        HBox checkRow2 = new HBox(12, phoneKozmetikCheck, phoneTamirCheck);
 
         VBox box = panelBoxVBox("Telefon Bilgileri");
-        box.getChildren().addAll(g, pilRow, checkRow1, hasarRow);
-
-        // Otomatik hesaplama listener'ları — tüm alanlar oluşturulduktan sonra
-        phoneStorageCombo.setOnAction(e -> otomatikHesapla());
-        phonePilSlider.valueProperty().addListener((o, ov, nv) -> otomatikHesapla());
-        phoneGarantiCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
-        phoneGarantiAyCombo.setOnAction(e -> otomatikHesapla());
-        phoneKutuCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
-        phoneImeiCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
-        phone5gCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
-        phoneHizliSarjCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
-        phoneHasarComboBox.getCheckModel().getCheckedItems().addListener((javafx.collections.ListChangeListener<String>) c -> otomatikHesapla());
-        phoneYasField.textProperty().addListener((o, ov, nv) -> otomatikHesapla());
-
+        box.getChildren().addAll(g, pilRow, checkRow1, checkRow2);
         return box;
     }
 
@@ -516,22 +426,6 @@ public class MarketplaceController {
             ilanFormErrorLabel.setText("Hesaplama için tüm zorunlu alanları doldurun.");
             ilanFormErrorLabel.setVisible(true);
         }
-    }
-
-    private void otomatikHesapla() {
-        if (!"Telefon".equals(categoryComboBox.getValue())) return;
-        try {
-            if (phoneMarkaCombo.getValue() == null || phoneMarkaCombo.getValue().equals("Marka Seçiniz")) return;
-            if (phoneModelCombo.getValue() == null || phoneModelCombo.getValue().equals("Model Seçiniz")) return;
-            if (phoneYasField.getText() == null || phoneYasField.getText().trim().isEmpty()) return;
-            Integer.parseInt(phoneYasField.getText().trim());
-            double sonuc = hesaplaTelefon();
-            if (sonuc > 0) {
-                estimatedValueField.setText(String.format("%.0f", sonuc));
-                estimatedValueField.setStyle("-fx-border-color: #27ae60; -fx-border-width: 2px;");
-            }
-        } catch (NumberFormatException ignored) {
-        } catch (Exception ignored) {}
     }
 
     private double hesaplaAraba() {
@@ -659,10 +553,8 @@ public class MarketplaceController {
             yasAy,
             phoneGarantiCheck.isSelected(),
             phoneKutuCheck.isSelected(),
-            phoneHasarComboBox.getCheckModel().getCheckedItems().stream()
-                    .anyMatch(s -> s.contains("Kozmetik") || s.contains("Cam") || s.contains("Ekran")),
-            phoneHasarComboBox.getCheckModel().getCheckedItems().stream()
-                    .anyMatch(s -> s.contains("Değişimi") || s.contains("Tamiri") || s.contains("Su")),
+            phoneKozmetikCheck.isSelected(),
+            phoneTamirCheck.isSelected(),
             phoneImeiCheck.isSelected(),
             ekran, arkaMP, onMP
         );
@@ -929,7 +821,8 @@ public class MarketplaceController {
                 if (phoneImeiCheck.isSelected())       ozl.add("İMEİ Kayıtlı");
                 if (phone5gCheck.isSelected())         ozl.add("5G");
                 if (phoneHizliSarjCheck.isSelected())  ozl.add("Hızlı Şarj");
-                phoneHasarComboBox.getCheckModel().getCheckedItems().forEach(ozl::add);
+                if (phoneKozmetikCheck.isSelected())   ozl.add("Kozmetik Hasar");
+                if (phoneTamirCheck.isSelected())      ozl.add("Tamir Gördü");
                 if (!ozl.isEmpty()) d.put("Özellikler", String.join(", ", ozl));
             }
         }

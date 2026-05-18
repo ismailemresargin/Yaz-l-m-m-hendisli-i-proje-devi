@@ -22,7 +22,6 @@ public class CarController {
     @FXML private ComboBox<String> carTramerCombo;
     @FXML private ComboBox<String> carHasarCombo;
     @FXML private Label carResultLabel;
-    @FXML private ComboBox<String> arabaGecmisComboBox;
 
     @FXML
     public void initialize() {
@@ -102,14 +101,6 @@ public class CarController {
             Car arac = buildCar();
             double sonuc = new CarPricingEngine().tahminiDegerHesapla(arac);
             carResultLabel.setText(String.format("Tahmini Değer: %,.0f ₺", sonuc));
-
-            // Geçmişe ekle
-            String zaman = java.time.LocalDateTime.now().format(
-                java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm"));
-            String kayit = String.format("[%s] %s %s %s → %,.0f ₺",
-                zaman, arac.getMarka(), arac.getModel(), arac.getModelYili(), sonuc);
-            arabaGecmisComboBox.getItems().add(0, kayit);
-            arabaGecmisComboBox.getSelectionModel().select(0);
         } catch (Exception e) {
             carResultLabel.setText("Hata: Verileri kontrol edin!");
             carResultLabel.setStyle("-fx-text-fill: red;");
