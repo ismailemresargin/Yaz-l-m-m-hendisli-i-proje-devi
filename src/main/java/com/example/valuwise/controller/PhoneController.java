@@ -309,6 +309,43 @@ public class PhoneController {
         }
     }
 
+    private java.io.File sistemdenFontBul(boolean kalinMi) {
+        String winDir = System.getenv("WINDIR");
+        if (winDir == null) winDir = "C:\\Windows";
+
+        // Hem Windows hem de yaygın Linux dağıtımları için varsayılan font yolları
+        String[] normalFontlar = {
+                winDir + "\\Fonts\\arial.ttf",
+                winDir + "\\Fonts\\tahoma.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+                "/usr/share/fonts/dejavu/DejaVuSans.ttf"
+        };
+
+        String[] kalinFontlar = {
+                winDir + "\\Fonts\\arialbd.ttf",
+                winDir + "\\Fonts\\tahomabd.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+                "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"
+        };
+
+        String[] aranacaklar = kalinMi ? kalinFontlar : normalFontlar;
+
+        // Listeyi tara, var olan ve okunabilen ilk fontu döndür
+        for (String yol : aranacaklar) {
+            java.io.File fontDosyasi = new java.io.File(yol);
+            if (fontDosyasi.exists() && fontDosyasi.canRead()) {
+                return fontDosyasi;
+            }
+        }
+        return null; // Hiçbir font bulunamazsa
+    }
+
     @FXML
     protected void onPdfSaveButtonClick() {
         if (sonSonuc == 0) {
@@ -319,13 +356,20 @@ public class PhoneController {
         fc.setTitle("PDF Kaydet");
         fc.setInitialFileName(sonMarka + "_" + sonModel + "_ValuWise.pdf");
         fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Dosyası", "*.pdf"));
-        File dosya = fc.showSaveDialog(null);
+        java.io.File dosya = fc.showSaveDialog(null);
         if (dosya == null) return;
 
         try (PDDocument pdf = new PDDocument()) {
-            // Türkçe karakter desteği için sistem fontu
-            java.io.File fontDosyasi = new java.io.File("/usr/share/fonts/liberation/LiberationSans-Regular.ttf");
-            java.io.File fontBoldDosyasi = new java.io.File("/usr/share/fonts/liberation/LiberationSans-Bold.ttf");
+
+            // Dinamik olarak fontları sistemde ara
+            java.io.File fontDosyasi = sistemdenFontBul(false);
+            java.io.File fontBoldDosyasi = sistemdenFontBul(true);
+
+            if (fontDosyasi == null || fontBoldDosyasi == null) {
+                gosterUyari("Sistemde PDF oluşturmak için gerekli olan uyumlu bir font bulunamadı.");
+                return;
+            }
+
             PDType0Font font = PDType0Font.load(pdf, fontDosyasi);
             PDType0Font fontBold = PDType0Font.load(pdf, fontBoldDosyasi);
 
@@ -341,6 +385,8 @@ public class PhoneController {
                 cs.beginText();
                 cs.setFont(fontBold, 16);
                 cs.newLineAtOffset(margin, y);
+                // PDFBox'ın bazı fontlarda patlamaması için garanti Türkçe karakter değişimi yapılabilir,
+                // ancak bulduğumuz TTF fontlar Türkçe destekleyecektir.
                 cs.showText("ValuWise - Telefon Değerleme Raporu");
                 cs.endText();
                 y -= satirYuksekligi * 1.5f;
@@ -374,6 +420,7 @@ public class PhoneController {
                     cs.beginText();
                     cs.setFont(font, 10);
                     cs.newLineAtOffset(margin + 10, y);
+                    // TL simgesi çoğu fontta sorun çıkarttığı için "TL" yazısına çevirmeniz çok doğru.
                     cs.showText("- " + f.replace("\u20BA", "TL").replace("₺", "TL"));
                     cs.endText();
                     y -= satirYuksekligi;
@@ -401,6 +448,8 @@ public class PhoneController {
             pdf.save(dosya);
             gosterBilgi("PDF kaydedildi:\n" + dosya.getAbsolutePath());
         } catch (Exception e) {
+            // Hatanın sebebini tam görmek için stack trace'i yazdırabilirsiniz
+            e.printStackTrace();
             gosterUyari("PDF oluşturulamadı: " + e.getMessage());
         }
     }
