@@ -12,6 +12,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import org.controlsfx.control.CheckComboBox;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -22,10 +23,13 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class MarketplaceController {
 
@@ -47,12 +51,19 @@ public class MarketplaceController {
     @FXML private ComboBox<String> filterComboBox;
     @FXML private VBox valuationPanelContainer;
 
+    // --- İlan detay görünümü ---
+    @FXML private VBox ilanListesiView;
+    @FXML private VBox detayView;
+    @FXML private Label detayBaslikLabel;
+    @FXML private VBox detayIcerik;
+
     private final List<String> seciliFotograflar = new ArrayList<>();
 
     // --- Araba alanları ---
     private ComboBox<String> carBrandCombo, carModelCombo, carYearCombo, carKasaCombo;
-    private ComboBox<String> carKmCombo, carYakitCombo, carVitesCombo, carMotorCombo;
-    private ComboBox<String> carCekisCombo, carRenkCombo, carTramerCombo, carHasarCombo;
+    private TextField        carKmField;
+    private ComboBox<String> carYakitCombo, carVitesCombo, carMotorCombo;
+    private ComboBox<String> carCekisCombo, carTramerCombo, carHasarCombo;
 
     // --- Konut alanları ---
     private ComboBox<String> houseTypeCombo, houseCityCombo, houseDistrictCombo;
@@ -77,14 +88,16 @@ public class MarketplaceController {
     private Label phonePilLabel;
     private TextField phoneYasField;
     private CheckBox phoneGarantiCheck, phoneKutuCheck, phoneImeiCheck,
-                     phone5gCheck, phoneHizliSarjCheck, phoneKozmetikCheck, phoneTamirCheck;
+                     phone5gCheck, phoneHizliSarjCheck;
+    private CheckComboBox<String> phoneHasarComboBox;
+    private Label phoneArkaKameraLabel, phoneOnKameraLabel, phoneEkranLabel;
 
     // -------------------------------------------------------------------------
 
     @FXML
     public void initialize() {
         categoryComboBox.getItems().addAll("Araba", "Konut", "Bilgisayar", "Telefon");
-        categoryComboBox.getSelectionModel().select(0);
+        categoryComboBox.getSelectionModel().select("Telefon");
         categoryComboBox.setOnAction(e -> onKategoriDegisti());
 
         filterComboBox.getItems().addAll("Tümü", "Araba", "Konut", "Bilgisayar", "Telefon");
@@ -100,14 +113,21 @@ public class MarketplaceController {
         valuationPanelContainer.getChildren().clear();
         String kat = categoryComboBox.getValue();
         if (kat == null) return;
-        Node panel = switch (kat) {
-            case "Araba"      -> buildArabaPanel();
-            case "Konut"      -> buildKonutPanel();
-            case "Bilgisayar" -> buildBilgisayarPanel();
-            case "Telefon"    -> buildTelefonPanel();
-            default           -> null;
-        };
-        if (panel != null) valuationPanelContainer.getChildren().add(panel);
+        try {
+            Node panel = switch (kat) {
+                case "Araba"      -> buildArabaPanel();
+                case "Konut"      -> buildKonutPanel();
+                case "Bilgisayar" -> buildBilgisayarPanel();
+                case "Telefon"    -> buildTelefonPanel();
+                default           -> null;
+            };
+            if (panel != null) valuationPanelContainer.getChildren().add(panel);
+        } catch (Exception ex) {
+            Label errLabel = new Label("Panel yüklenemedi: " + ex.getMessage());
+            errLabel.setStyle("-fx-text-fill: red;");
+            valuationPanelContainer.getChildren().add(errLabel);
+            ex.printStackTrace();
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -138,25 +158,57 @@ public class MarketplaceController {
 
         carYearCombo  = comboWithPrompt("Yıl Seçiniz",          CarVerileri.getYillar());
         carKasaCombo  = comboWithPrompt("Kasa Tipi Seçiniz",    CarVerileri.getKasaTipleri());
-        carKmCombo    = comboWithPrompt("Kilometre Seçiniz",     CarVerileri.getKmAraliklari());
+        carKmField    = new TextField(); carKmField.setMaxWidth(Double.MAX_VALUE);
+        carKmField.setPromptText("Örn: 85000");
+        carKmField.textProperty().addListener((obs, ov, nv) -> {
+            if (!nv.matches("\\d*")) carKmField.setText(nv.replaceAll("[^\\d]", ""));
+            otomatikHesaplaAraba();
+        });
         carYakitCombo = combo("Benzin", "Dizel", "LPG", "Hibrit", "Elektrik");
         carVitesCombo = combo("Manuel", "Otomatik", "Yarı Otomatik");
         carMotorCombo = comboWithPrompt("Motor Hacmi Seçiniz",   CarVerileri.getMotorHacmi());
         carCekisCombo = comboWithPrompt("Çekiş Seçiniz",         CarVerileri.getCekisSecenekleri());
-        carRenkCombo  = comboWithPrompt("Renk Seçiniz",           CarVerileri.getRenkler());
         carTramerCombo= comboWithPrompt("Tramer Seçiniz",         CarVerileri.getTramerAraliklari());
         carHasarCombo = comboWithPrompt("Değişen Seçiniz",        CarVerileri.getDegisenParca());
 
         GridPane g = panel4ColGrid();
         int r = 0;
-        addRow(g, r++, "Marka:",          carBrandCombo, "Model:",          carModelCombo);
-        addRow(g, r++, "Model Yılı:",     carYearCombo,  "Kasa Tipi:",      carKasaCombo);
-        addRow(g, r++, "Kilometre:",      carKmCombo,    "Yakıt Tipi:",     carYakitCombo);
-        addRow(g, r++, "Vites Tipi:",     carVitesCombo, "Motor Hacmi (L):",carMotorCombo);
-        addRow(g, r++, "Çekiş:",          carCekisCombo, "Renk:",           carRenkCombo);
-        addRow(g, r,   "Tramer Kaydı:",   carTramerCombo,"Boyalı / Değişen:",carHasarCombo);
+        addRow(g, r++, "Marka:",          carBrandCombo, "Model:",           carModelCombo);
+        addRow(g, r++, "Model Yılı:",     carYearCombo,  "Kasa Tipi:",       carKasaCombo);
+        addRow(g, r++, "Kilometre:",      carKmField,    "Yakıt Tipi:",      carYakitCombo);
+        addRow(g, r++, "Vites Tipi:",     carVitesCombo, "Motor Hacmi (L):", carMotorCombo);
+        addRow(g, r++, "Çekiş:",          carCekisCombo, "Tramer Kaydı:",    carTramerCombo);
+        addRow(g, r,   "Boyalı / Değişen:", carHasarCombo, "", new javafx.scene.layout.Region());
+
+        // Otomatik hesaplama — tüm alanlar oluşturulduktan sonra
+        carModelCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carYearCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carKasaCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carYakitCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carVitesCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carMotorCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carCekisCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carTramerCombo.setOnAction(e -> otomatikHesaplaAraba());
+        carHasarCombo.setOnAction(e -> otomatikHesaplaAraba());
 
         return panelBox("Araç Bilgileri", g);
+    }
+
+    private void otomatikHesaplaAraba() {
+        if (!"Araba".equals(categoryComboBox.getValue())) return;
+        try {
+            if (carBrandCombo.getValue() == null || carBrandCombo.getValue().equals("Marka Seçiniz")) return;
+            if (carModelCombo.getValue() == null || carModelCombo.getValue().equals("Model Seçiniz")) return;
+            if (carYearCombo.getValue() == null || carYearCombo.getValue().equals("Yıl Seçiniz")) return;
+            if (carKmField.getText().trim().isEmpty()) return;
+            if (carYakitCombo.getValue() == null) return;
+            if (carVitesCombo.getValue() == null) return;
+            double sonuc = hesaplaAraba();
+            if (sonuc > 0) {
+                estimatedValueField.setText(String.format("%.0f", sonuc));
+                estimatedValueField.setStyle("-fx-border-color: #27ae60; -fx-border-width: 2px;");
+            }
+        } catch (Exception ignored) {}
     }
 
     private Node buildKonutPanel() {
@@ -345,6 +397,13 @@ public class MarketplaceController {
         phoneModelCombo.getSelectionModel().select(0);
         phoneModelCombo.setDisable(true);
 
+        phoneArkaKameraLabel = new Label("—");
+        phoneArkaKameraLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #3b82f6;");
+        phoneOnKameraLabel = new Label("—");
+        phoneOnKameraLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #3b82f6;");
+        phoneEkranLabel = new Label("—");
+        phoneEkranLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #3b82f6;");
+
         phoneMarkaCombo.setOnAction(e -> {
             String marka = phoneMarkaCombo.getValue();
             phoneModelCombo.getItems().clear();
@@ -356,8 +415,30 @@ public class MarketplaceController {
                 phoneModelCombo.setDisable(true);
             }
             phoneModelCombo.getSelectionModel().select(0);
+            phoneArkaKameraLabel.setText("—");
+            phoneOnKameraLabel.setText("—");
+            phoneEkranLabel.setText("—");
+            estimatedValueField.clear();
         });
 
+        phoneModelCombo.setOnAction(e -> {
+            String model = phoneModelCombo.getValue();
+            if (model != null && !model.equals("Model Seçiniz")) {
+                if (PhoneController.KAMERA_DB.containsKey(model)) {
+                    int[] k = PhoneController.KAMERA_DB.get(model);
+                    phoneArkaKameraLabel.setText(k[0] + " MP");
+                    phoneOnKameraLabel.setText(k[1] + " MP");
+                }
+                phoneEkranLabel.setText(PhoneController.EKRAN_DB.getOrDefault(model, 6.1) + " inç");
+            } else {
+                phoneArkaKameraLabel.setText("—");
+                phoneOnKameraLabel.setText("—");
+                phoneEkranLabel.setText("—");
+            }
+            otomatikHesapla();
+        });
+
+        // Otomatik hesaplama — herhangi bir alan değişince
         phoneStorageCombo = new ComboBox<>();
         phoneStorageCombo.setMaxWidth(Double.MAX_VALUE);
         phoneStorageCombo.getItems().addAll(64, 128, 256, 512, 1024);
@@ -383,24 +464,45 @@ public class MarketplaceController {
         phoneImeiCheck.setSelected(true);
         phone5gCheck       = cb("5G");
         phoneHizliSarjCheck= cb("Hızlı Şarj");
-        phoneKozmetikCheck = cb("Kozmetik Hasar");
-        phoneTamirCheck    = cb("Tamir Gördü");
+        phoneHasarComboBox = new CheckComboBox<>();
+        phoneHasarComboBox.getItems().addAll(
+            "Kozmetik Hasar (Çizik/Çatlak)", "Ön Cam Kırık", "Arka Cam Kırık",
+            "Ekran Değişimi Gördü", "Batarya Değişimi Gördü", "Kamera Değişimi Gördü",
+            "Anakart Tamiri Gördü", "Su Hasarı Var"
+        );
+        phoneHasarComboBox.setMaxWidth(Double.MAX_VALUE);
 
         GridPane g = panel4ColGrid();
         int r = 0;
-        addRow(g, r++, "Marka:",          phoneMarkaCombo,  "Model:",          phoneModelCombo);
-        addRow(g, r++, "Depolama (GB):",  phoneStorageCombo,"Cihaz Yaşı (ay):",phoneYasField);
-        addRow(g, r,   "Garanti Kalan:",  phoneGarantiAyCombo, "",             new Label(""));
+        addRow(g, r++, "Marka:",           phoneMarkaCombo,     "Model:",           phoneModelCombo);
+        addRow(g, r++, "Depolama (GB):",   phoneStorageCombo,   "Cihaz Yaşı (ay):", phoneYasField);
+        addRow(g, r++, "Arka Kamera (MP):", phoneArkaKameraLabel,"Ön Kamera (MP):",  phoneOnKameraLabel);
+        addRow(g, r++, "Ekran Boyutu:",    phoneEkranLabel,     "Garanti Kalan:",   phoneGarantiAyCombo);
 
         HBox pilRow = new HBox(10, new Label("Pil Sağlığı:"), phonePilSlider, phonePilLabel);
         pilRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(phonePilSlider, Priority.ALWAYS);
 
         HBox checkRow1 = new HBox(12, phoneGarantiCheck, phoneKutuCheck, phoneImeiCheck, phone5gCheck, phoneHizliSarjCheck);
-        HBox checkRow2 = new HBox(12, phoneKozmetikCheck, phoneTamirCheck);
+        HBox hasarRow = new HBox(10, new Label("Hasar/Tamir:"), phoneHasarComboBox);
+        hasarRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        javafx.scene.layout.HBox.setHgrow(phoneHasarComboBox, javafx.scene.layout.Priority.ALWAYS);
 
         VBox box = panelBoxVBox("Telefon Bilgileri");
-        box.getChildren().addAll(g, pilRow, checkRow1, checkRow2);
+        box.getChildren().addAll(g, pilRow, checkRow1, hasarRow);
+
+        // Otomatik hesaplama listener'ları — tüm alanlar oluşturulduktan sonra
+        phoneStorageCombo.setOnAction(e -> otomatikHesapla());
+        phonePilSlider.valueProperty().addListener((o, ov, nv) -> otomatikHesapla());
+        phoneGarantiCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
+        phoneGarantiAyCombo.setOnAction(e -> otomatikHesapla());
+        phoneKutuCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
+        phoneImeiCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
+        phone5gCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
+        phoneHizliSarjCheck.selectedProperty().addListener((o, ov, nv) -> otomatikHesapla());
+        phoneHasarComboBox.getCheckModel().getCheckedItems().addListener((javafx.collections.ListChangeListener<String>) c -> otomatikHesapla());
+        phoneYasField.textProperty().addListener((o, ov, nv) -> otomatikHesapla());
+
         return box;
     }
 
@@ -428,6 +530,22 @@ public class MarketplaceController {
         }
     }
 
+    private void otomatikHesapla() {
+        if (!"Telefon".equals(categoryComboBox.getValue())) return;
+        try {
+            if (phoneMarkaCombo.getValue() == null || phoneMarkaCombo.getValue().equals("Marka Seçiniz")) return;
+            if (phoneModelCombo.getValue() == null || phoneModelCombo.getValue().equals("Model Seçiniz")) return;
+            if (phoneYasField.getText() == null || phoneYasField.getText().trim().isEmpty()) return;
+            Integer.parseInt(phoneYasField.getText().trim());
+            double sonuc = hesaplaTelefon();
+            if (sonuc > 0) {
+                estimatedValueField.setText(String.format("%.0f", sonuc));
+                estimatedValueField.setStyle("-fx-border-color: #27ae60; -fx-border-width: 2px;");
+            }
+        } catch (NumberFormatException ignored) {
+        } catch (Exception ignored) {}
+    }
+
     private double hesaplaAraba() {
         Car car = new Car(
             "ID-" + System.currentTimeMillis(),
@@ -435,14 +553,13 @@ public class MarketplaceController {
             carModelCombo.getValue(),
             Integer.parseInt(carYearCombo.getValue()),
             carYakitCombo.getValue(),
-            CarVerileri.kmDeger(carKmCombo.getValue()),
+            Integer.parseInt(carKmField.getText().trim()),
             carVitesCombo.getValue(),
             CarVerileri.tramerDeger(carTramerCombo.getValue()),
             CarVerileri.parcaDeger(carHasarCombo.getValue()),
             carKasaCombo.getValue(),
             carMotorCombo.getValue(),
-            carCekisCombo.getValue(),
-            carRenkCombo.getValue()
+            carCekisCombo.getValue()
         );
         return new CarPricingEngine().tahminiDegerHesapla(car);
     }
@@ -553,8 +670,10 @@ public class MarketplaceController {
             yasAy,
             phoneGarantiCheck.isSelected(),
             phoneKutuCheck.isSelected(),
-            phoneKozmetikCheck.isSelected(),
-            phoneTamirCheck.isSelected(),
+            phoneHasarComboBox.getCheckModel().getCheckedItems().stream()
+                    .anyMatch(s -> s.contains("Kozmetik") || s.contains("Cam") || s.contains("Ekran")),
+            phoneHasarComboBox.getCheckModel().getCheckedItems().stream()
+                    .anyMatch(s -> s.contains("Değişimi") || s.contains("Tamiri") || s.contains("Su")),
             phoneImeiCheck.isSelected(),
             ekran, arkaMP, onMP
         );
@@ -578,10 +697,13 @@ public class MarketplaceController {
         if (secilen == null) return;
 
         for (File f : secilen) {
-            seciliFotograflar.add(f.getAbsolutePath());
-            ImageView thumb = new ImageView(new Image(f.toURI().toString()));
-            thumb.setFitWidth(80); thumb.setFitHeight(60); thumb.setPreserveRatio(true);
-            photoPreviewBox.getChildren().add(thumb);
+            String savedPath = copyToAppDir(f);
+            seciliFotograflar.add(savedPath);
+            try {
+                ImageView thumb = new ImageView(new Image(new File(savedPath).toURI().toString()));
+                thumb.setFitWidth(80); thumb.setFitHeight(60); thumb.setPreserveRatio(true);
+                photoPreviewBox.getChildren().add(thumb);
+            } catch (Exception ignored) {}
         }
         photoCountLabel.setText(seciliFotograflar.size() + " fotoğraf seçildi");
     }
@@ -759,12 +881,11 @@ public class MarketplaceController {
                 d.put("Model",            carModelCombo.getValue());
                 d.put("Model Yılı",       carYearCombo.getValue());
                 d.put("Kasa Tipi",        carKasaCombo.getValue());
-                d.put("Kilometre",        carKmCombo.getValue());
+                d.put("Kilometre",        carKmField.getText().trim() + " km");
                 d.put("Yakıt Tipi",       carYakitCombo.getValue());
                 d.put("Vites Tipi",       carVitesCombo.getValue());
                 d.put("Motor Hacmi",      carMotorCombo.getValue() + " L");
                 d.put("Çekiş",            carCekisCombo.getValue());
-                d.put("Renk",             carRenkCombo.getValue());
                 d.put("Tramer Kaydı",     carTramerCombo.getValue());
                 d.put("Boyalı / Değişen", carHasarCombo.getValue());
             }
@@ -821,8 +942,7 @@ public class MarketplaceController {
                 if (phoneImeiCheck.isSelected())       ozl.add("İMEİ Kayıtlı");
                 if (phone5gCheck.isSelected())         ozl.add("5G");
                 if (phoneHizliSarjCheck.isSelected())  ozl.add("Hızlı Şarj");
-                if (phoneKozmetikCheck.isSelected())   ozl.add("Kozmetik Hasar");
-                if (phoneTamirCheck.isSelected())      ozl.add("Tamir Gördü");
+                phoneHasarComboBox.getCheckModel().getCheckedItems().forEach(ozl::add);
                 if (!ozl.isEmpty()) d.put("Özellikler", String.join(", ", ozl));
             }
         }
@@ -830,31 +950,25 @@ public class MarketplaceController {
     }
 
     private void showIlanDetay(Listing ilan) {
-        Stage detay = new Stage();
-        detay.setTitle(ilan.getBaslik());
-        detay.initOwner(ilanlarVBox.getScene().getWindow());
-        detay.initModality(Modality.APPLICATION_MODAL);
-        detay.setResizable(false);
+        detayIcerik.getChildren().clear();
+        detayBaslikLabel.setText(ilan.getBaslik());
 
-        VBox root = new VBox(16);
-        root.setPadding(new Insets(24));
-        root.setStyle("-fx-background-color: white;");
-        root.setPrefWidth(580);
-
-        // — Başlık satırı —
+        // — Başlık + kategori —
         HBox baslikRow = new HBox(10);
         baslikRow.setAlignment(Pos.CENTER_LEFT);
         Label baslikLbl = new Label(ilan.getBaslik());
-        baslikLbl.setStyle("-fx-font-size: 18; -fx-font-weight: bold; -fx-text-fill: #2c3e50;");
+        baslikLbl.setStyle("-fx-font-size: 20; -fx-font-weight: bold; -fx-text-fill: #2c3e50;");
         baslikLbl.setWrapText(true);
+        HBox.setHgrow(baslikLbl, Priority.ALWAYS);
         Label katTag = new Label(ilan.getKategori());
-        katTag.setStyle("-fx-background-color: #3498db; -fx-text-fill: white; -fx-padding: 3 12; -fx-background-radius: 12; -fx-font-size: 12;");
+        katTag.setStyle("-fx-background-color: #3498db; -fx-text-fill: white; -fx-padding: 4 14; -fx-background-radius: 12; -fx-font-size: 12;");
         baslikRow.getChildren().addAll(baslikLbl, katTag);
 
         // — Fiyat & tahmini değer —
         HBox fiyatRow = new HBox(24);
+        fiyatRow.setAlignment(Pos.CENTER_LEFT);
         Label fiyatLbl = new Label(String.format("Satış Fiyatı: %,.0f ₺", ilan.getFiyat()));
-        fiyatLbl.setStyle("-fx-font-size: 15; -fx-font-weight: bold; -fx-text-fill: #27ae60;");
+        fiyatLbl.setStyle("-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #27ae60;");
         Label tahminLbl = ilan.getTahminiDeger() > 0
             ? new Label(String.format("Tahmini Değer: %,.0f ₺", ilan.getTahminiDeger()))
             : new Label("Tahmini değer girilmedi");
@@ -866,10 +980,9 @@ public class MarketplaceController {
         detayGrid.setHgap(16);
         detayGrid.setVgap(8);
         detayGrid.setStyle("-fx-background-color: #f8f9fa; -fx-background-radius: 8; -fx-padding: 14;");
-        ColumnConstraints cc0 = new ColumnConstraints(); cc0.setPrefWidth(150); cc0.setMinWidth(120);
+        ColumnConstraints cc0 = new ColumnConstraints(); cc0.setPrefWidth(160); cc0.setMinWidth(120);
         ColumnConstraints cc1 = new ColumnConstraints(); cc1.setHgrow(Priority.ALWAYS);
         detayGrid.getColumnConstraints().addAll(cc0, cc1);
-
         int r = 0;
         for (Map.Entry<String, String> entry : ilan.getDetaylar().entrySet()) {
             Label key = new Label(entry.getKey() + ":");
@@ -883,61 +996,71 @@ public class MarketplaceController {
         }
 
         // — Açıklama —
-        VBox aciklamaBox = new VBox(4);
+        VBox aciklamaBox = new VBox(6);
         if (!ilan.getAciklama().isEmpty()) {
             Label aciklamaBaslik = new Label("Açıklama");
             aciklamaBaslik.setStyle("-fx-font-weight: bold; -fx-text-fill: #7f8c8d;");
             Label aciklamaLbl = new Label(ilan.getAciklama());
             aciklamaLbl.setWrapText(true);
-            aciklamaLbl.setStyle("-fx-text-fill: #2c3e50;");
+            aciklamaLbl.setStyle("-fx-text-fill: #2c3e50; -fx-background-color: #f8f9fa; -fx-background-radius: 8; -fx-padding: 10;");
             aciklamaBox.getChildren().addAll(aciklamaBaslik, aciklamaLbl);
         }
 
         // — İletişim & tarih —
+        HBox iletisimRow = new HBox(20);
         Label iletisimLbl = new Label("📞  " + ilan.getIletisim());
         iletisimLbl.setStyle("-fx-text-fill: #555; -fx-font-size: 13;");
         Label tarihLbl = new Label("🕐  " + ilan.getTarihStr());
-        tarihLbl.setStyle("-fx-text-fill: #aaa; -fx-font-size: 11;");
+        tarihLbl.setStyle("-fx-text-fill: #aaa; -fx-font-size: 12;");
+        iletisimRow.getChildren().addAll(iletisimLbl, tarihLbl);
 
         // — Fotoğraflar —
-        FlowPane fotografPane = new FlowPane(8, 8);
-        for (String yol : ilan.getFotografYollari()) {
-            try {
-                File f = new File(yol);
-                if (f.exists()) {
-                    ImageView iv = new ImageView(new Image(f.toURI().toString()));
-                    iv.setFitWidth(140); iv.setFitHeight(105); iv.setPreserveRatio(true);
-                    iv.setStyle("-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 4, 0, 0, 2);");
-                    fotografPane.getChildren().add(iv);
-                }
-            } catch (Exception ignored) {}
-        }
-
-        // — Kapat butonu —
-        Button kapatBtn = new Button("Kapat");
-        kapatBtn.setPrefWidth(120);
-        kapatBtn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-background-radius: 8; -fx-font-size: 13;");
-        kapatBtn.setOnAction(e -> detay.close());
-        HBox kapatRow = new HBox(kapatBtn);
-        kapatRow.setAlignment(Pos.CENTER_RIGHT);
-
-        Separator sep1 = new Separator();
-        root.getChildren().addAll(baslikRow, fiyatRow, sep1);
-        if (!ilan.getDetaylar().isEmpty()) root.getChildren().add(detayGrid);
-        if (!aciklamaBox.getChildren().isEmpty()) root.getChildren().add(aciklamaBox);
-        root.getChildren().addAll(iletisimLbl, tarihLbl);
-        if (!fotografPane.getChildren().isEmpty()) {
-            Label fotoBaslik = new Label("Fotoğraflar");
+        VBox fotografSection = new VBox(10);
+        if (!ilan.getFotografYollari().isEmpty()) {
+            Label fotoBaslik = new Label("Fotoğraflar (" + ilan.getFotografYollari().size() + ")");
             fotoBaslik.setStyle("-fx-font-weight: bold; -fx-text-fill: #7f8c8d;");
-            root.getChildren().addAll(fotoBaslik, fotografPane);
+            FlowPane fotografPane = new FlowPane(12, 12);
+            fotografPane.setStyle("-fx-background-color: #f8f9fa; -fx-background-radius: 8; -fx-padding: 12;");
+            for (String yol : ilan.getFotografYollari()) {
+                try {
+                    File f = new File(yol);
+                    if (f.exists()) {
+                        ImageView iv = new ImageView(new Image(f.toURI().toString()));
+                        iv.setFitWidth(180); iv.setFitHeight(135); iv.setPreserveRatio(true);
+                        iv.setStyle("-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 6, 0, 0, 2); -fx-cursor: hand;");
+                        iv.setOnMouseClicked(ev -> showFullPhoto(f));
+                        fotografPane.getChildren().add(iv);
+                    } else {
+                        Label missing = new Label("📷\nDosya\nBulunamadı");
+                        missing.setPrefSize(180, 135);
+                        missing.setAlignment(Pos.CENTER);
+                        missing.setStyle("-fx-background-color: #ecf0f1; -fx-text-fill: #bdc3c7; -fx-background-radius: 6; -fx-text-alignment: center;");
+                        fotografPane.getChildren().add(missing);
+                    }
+                } catch (Exception ignored) {}
+            }
+            fotografSection.getChildren().addAll(fotoBaslik, fotografPane);
         }
-        root.getChildren().add(kapatRow);
 
-        ScrollPane sp = new ScrollPane(root);
-        sp.setFitToWidth(true);
-        sp.setStyle("-fx-background-color: white;");
-        detay.setScene(new Scene(sp, 600, 560));
-        detay.show();
+        Separator sep = new Separator();
+        detayIcerik.getChildren().addAll(baslikRow, fiyatRow, sep);
+        if (!ilan.getDetaylar().isEmpty()) detayIcerik.getChildren().add(detayGrid);
+        if (!aciklamaBox.getChildren().isEmpty()) detayIcerik.getChildren().add(aciklamaBox);
+        detayIcerik.getChildren().add(iletisimRow);
+        if (!fotografSection.getChildren().isEmpty()) detayIcerik.getChildren().add(fotografSection);
+
+        ilanListesiView.setVisible(false);
+        ilanListesiView.setManaged(false);
+        detayView.setVisible(true);
+        detayView.setManaged(true);
+    }
+
+    @FXML
+    protected void onGeriClick() {
+        detayView.setVisible(false);
+        detayView.setManaged(false);
+        ilanListesiView.setVisible(true);
+        ilanListesiView.setManaged(true);
     }
 
     // -------------------------------------------------------------------------
@@ -1016,5 +1139,39 @@ public class MarketplaceController {
         lbl.setAlignment(Pos.CENTER);
         lbl.setStyle("-fx-background-color: #ecf0f1; -fx-text-fill: #95a5a6; -fx-background-radius: 6; -fx-text-alignment: center;");
         return lbl;
+    }
+
+    private void showFullPhoto(File f) {
+        try {
+            Stage photoStage = new Stage();
+            photoStage.setTitle(f.getName());
+            photoStage.initModality(Modality.APPLICATION_MODAL);
+            Image img = new Image(f.toURI().toString());
+            ImageView iv = new ImageView(img);
+            iv.setPreserveRatio(true);
+            double maxW = Math.min(img.getWidth(), 1000);
+            double maxH = Math.min(img.getHeight(), 700);
+            iv.setFitWidth(maxW);
+            iv.setFitHeight(maxH);
+            StackPane pane = new StackPane(iv);
+            pane.setStyle("-fx-background-color: #1a1a2e;");
+            pane.setOnMouseClicked(e -> photoStage.close());
+            photoStage.setScene(new Scene(pane));
+            photoStage.show();
+        } catch (Exception ignored) {}
+    }
+
+    private String copyToAppDir(File source) {
+        try {
+            File dir = new File(System.getProperty("user.home") + File.separator + ".valuwise" + File.separator + "photos");
+            if (!dir.exists()) dir.mkdirs();
+            String name = source.getName();
+            String ext = name.contains(".") ? name.substring(name.lastIndexOf('.')) : ".jpg";
+            File dest = new File(dir, UUID.randomUUID().toString() + ext);
+            Files.copy(source.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return dest.getAbsolutePath();
+        } catch (Exception e) {
+            return source.getAbsolutePath();
+        }
     }
 }

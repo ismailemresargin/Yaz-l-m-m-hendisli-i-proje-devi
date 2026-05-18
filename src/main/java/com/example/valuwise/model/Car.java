@@ -13,12 +13,11 @@ public class Car extends Asset {
     private String kasaTipi;
     private String motorHacmi;
     private String cekis;
-    private String renk;
 
     public Car(String id, String marka, String model, int modelYili,
                String yakitTipi, int kilometre, String vitesTipi,
                double tramerKaydi, int degisenParcaSayisi,
-               String kasaTipi, String motorHacmi, String cekis, String renk) {
+               String kasaTipi, String motorHacmi, String cekis) {
         super(id);
         this.marka = marka;
         this.model = model;
@@ -31,7 +30,6 @@ public class Car extends Asset {
         this.kasaTipi = kasaTipi;
         this.motorHacmi = motorHacmi;
         this.cekis = cekis;
-        this.renk = renk;
     }
 
     public String getMarka()              { return marka; }
@@ -45,7 +43,6 @@ public class Car extends Asset {
     public String getKasaTipi()           { return kasaTipi; }
     public String getMotorHacmi()         { return motorHacmi; }
     public String getCekis()              { return cekis; }
-    public String getRenk()               { return renk; }
 
     @Override
     public void tahminiDegerHesapla() {}

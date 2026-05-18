@@ -162,8 +162,7 @@ public class PhoneController {
     @FXML private CheckComboBox<String> hasarTamirComboBox;
     @FXML private Label phoneResultLabel;
     @FXML private Label fiyatAraligLabel;
-    @FXML private TextArea faktorOzetArea;
-    @FXML private ListView<String> gecmisListView;
+    @FXML private ComboBox<String> gecmisListView;
 
     @FXML
     public void initialize() {
@@ -296,17 +295,12 @@ public class PhoneController {
             double ust = Math.round(sonuc * PhonePricingEngine.UST_CARPAN / 500.0) * 500.0;
             fiyatAraligLabel.setText(String.format("Piyasa Aralığı: TL %,.0f  —  TL %,.0f", alt, ust));
 
-            // Faktör özeti
-            StringBuilder sb = new StringBuilder();
-            sb.append(String.format("Taban fiyat: TL %,.0f%n", tabanFiyat));
-            for (String f : faktorler) sb.append("  • ").append(f).append("\n");
-            faktorOzetArea.setText(sb.toString());
-
             // Geçmişe ekle
             String zaman = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
             String kayit = String.format("[%s] %s %s → TL %,.0f", zaman, marka, model, sonuc);
             gecmisSorgular.add(0, kayit);
             gecmisListView.getItems().add(0, kayit);
+            gecmisListView.getSelectionModel().select(0);
 
         } catch (NumberFormatException e) {
             phoneResultLabel.setText("Hata: Cihaz yaşını ay olarak girin!");
@@ -446,6 +440,5 @@ public class PhoneController {
         hasarTamirComboBox.getCheckModel().clearChecks();
         phoneResultLabel.setText("Tahmini Değer: -- ₺");
         fiyatAraligLabel.setText("Piyasa Aralığı: -- ₺  —  -- ₺");
-        faktorOzetArea.clear();
     }
 }

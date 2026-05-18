@@ -14,7 +14,9 @@ public class HelloApplication extends Application {
         Scene scene = new Scene(fxmlLoader.load());
         stage.setTitle("ValuWise");
         stage.setScene(scene);
-        stage.setResizable(false);
+        stage.setResizable(true);
+        stage.setMinWidth(900);
+        stage.setMinHeight(650);
         stage.show();
     }
 }
